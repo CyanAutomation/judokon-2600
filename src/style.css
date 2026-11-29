@@ -526,6 +526,8 @@ summary:focus-visible,
   min-width: 0;
 }
 .battle-layout > .match-details { grid-column: 2; min-width: 0; }
+.battle-layout > .match-history,
+.battle-layout > .champion-progress { grid-column: 1 / -1; }
 .battle-primary > .scoreboard,
 .battle-primary > .result-panel,
 .battle-primary > .round-decision,

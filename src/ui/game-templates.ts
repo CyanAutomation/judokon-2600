@@ -137,23 +137,26 @@ function fighterPair(m: Match, state: GameState, helpers: Helpers): string {
 }
 
 function matchDetails(m: Match, state: GameState, helpers: Helpers): string {
-  const content = `${fighterPair(m, state, helpers)}${championProgress(m, state, helpers)}${historyStrip(state)}`;
-  return disclosure("Judoka and match details", content, "match-details");
+  return disclosure("Judoka and match details", fighterPair(m, state, helpers), "match-details");
+}
+
+function supportingDetails(m: Match, state: GameState, helpers: Helpers): string {
+  return `${championProgress(m, state, helpers)}${historyStrip(state)}`;
 }
 
 function selectingContent(m: Match, state: GameState, helpers: Helpers): string {
-  return `<section class="battle-primary" aria-label="Round play">${scoreboard(m, state.result)}${decisionArea(m, state)}${commitment(state)}${matchActions(m, state)}</section>${matchDetails(m, state, helpers)}`;
+  return `<section class="battle-primary" aria-label="Round play">${scoreboard(m, state.result)}${decisionArea(m, state)}${commitment(state)}${matchActions(m, state)}</section>${matchDetails(m, state, helpers)}${supportingDetails(m, state, helpers)}`;
 }
 
 function nextRoundContent(m: Match, state: GameState, helpers: Helpers): string {
   const resolved = state.result ? resultPanel(m, state.result, helpers) : "";
-  return `<section class="battle-primary" aria-label="Round result">${scoreboard(m, state.result)}${resolved}${matchActions(m, state)}</section>${matchDetails(m, state, helpers)}`;
+  return `<section class="battle-primary" aria-label="Round result">${scoreboard(m, state.result)}${resolved}${matchActions(m, state)}</section>${matchDetails(m, state, helpers)}${supportingDetails(m, state, helpers)}`;
 }
 
 function completedMatchContent(m: Match, state: GameState, helpers: Helpers): string {
   const resolved = state.result ? resultPanel(m, state.result, helpers) : "";
   const postMatch = disclosure("Match breakdown", `<div class="post-match-summary">${matchBreakdownContent(m, state)}</div>`, "match-breakdown");
-  return `<section class="battle-primary" aria-label="Match result">${scoreboard(m, state.result)}${resolved}${matchTakeaway(m, state)}${matchActions(m, state)}${replayTools(state)}${postMatch}</section>${matchDetails(m, state, helpers)}`;
+  return `<section class="battle-primary" aria-label="Match result">${scoreboard(m, state.result)}${resolved}${matchTakeaway(m, state)}${matchActions(m, state)}${replayTools(state)}${postMatch}</section>${matchDetails(m, state, helpers)}${supportingDetails(m, state, helpers)}`;
 }
 
 function phaseContent(m: Match, state: GameState, helpers: Helpers): string {

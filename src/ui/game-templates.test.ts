@@ -317,6 +317,7 @@ it("[REQ-UI-003] shows the head-to-head payoff before the next action and defers
   expect(pair?.contains(opponent ?? null)).toBe(true);
   expect(actions!.compareDocumentPosition(matchDetails!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(matchDetails?.open).toBe(false);
+  expect(matchDetails?.contains(history ?? null)).toBe(false);
   expect(opponent!.compareDocumentPosition(history!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(root.querySelector('[aria-label="Stat selection"]')).toBeNull();
   expect(root.querySelector(".fighter-card.player .fighter-result")?.textContent).toContain("Power");
