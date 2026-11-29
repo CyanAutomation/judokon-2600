@@ -5,10 +5,10 @@
  */
 
 // Re-export button components
-export { actionGroup, shortcutHint, primaryButton, quietButton } from "./buttons";
+export { actionButton, actionGroup, shortcutHint, primaryButton, quietButton } from "./buttons";
 
 // Re-export input/choice components
 export { type ButtonChoiceConfig, buttonChoice, utilityButton, radioChoice } from "./inputs";
 
 // Re-export container components
-export { badge, definitionList, valueList, surface, terminalMenu } from "./containers";
+export { actionRow, badge, definitionList, disclosure, valueList, surface, terminalMenu } from "./containers";

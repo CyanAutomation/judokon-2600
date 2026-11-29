@@ -30,14 +30,14 @@ Setup unfolds in four steps. **Quick start** uses the selected setup immediately
 - Choose a match length: **Quick** (first-to-3), **Medium** (first-to-5), or **Long** (first-to-10).
 - Start the match. With no saved preferences, setup defaults to Classic, Absolute, Random weight class, and Quick (first-to-3).
 
-A selected stat is compared with the opponent's hidden value; the higher value earns a point. A match ends when a side reaches its target or after 25 rounds.
+A selected stat is compared with the opponent's hidden value; the higher value earns a point. A match ends when a side reaches its target or after 25 rounds. Choose a setup option, then use **Continue** to confirm the mode and division; selecting a match length updates the target, and **Start match** begins the draw. On phones, match actions stay in a bottom row and supporting judoka and round details are collapsed until needed.
 
 ### Keyboard controls
 
-- During setup, choose a mode with `C` (**Classic**) / `H` (**Champion**) and a division with `A` (**Absolute**) / `W` (**Weight**). Cycle match length with the arrow keys or `1`–`3`; if you chose Weight division, confirm its class with `Enter`, then confirm match length with `Enter` or `Space` to start.
+- During setup, choose a mode with `C` (**Classic**) / `H` (**Champion**) and a division with `A` (**Absolute**) / `W` (**Weight**); press `Enter` to continue from each choice. Cycle match length with the arrow keys or `1`–`3`; if you chose Weight division, select a class, press `Tab` to reach **Continue**, then press `Enter`. Confirm match length with `Enter` or `Space` to start.
 - During a match, choose a stat with `1`–`5` (`power`, `speed`, `technique`, `kumikata`, `newaza`). Press `Enter` or `Space` to advance or replay, and quit with `Esc` or `Q`.
 - Stat choices display as **Power**, **Speed**, **Technique**, **Kumi-kata**, and **Ne-waza**.
-- Optional keyboard ticks and outcome beeps are muted by default. Toggle sound in **Game settings** during setup or with the **Sound** button in the match footer. The preference is stored in `localStorage`; when enabled, keyboard actions and match outcomes play audio feedback, and muting suppresses new feedback.
+- Optional keyboard ticks and outcome beeps are muted by default. Toggle sound in **Game settings** during setup or with the **Sound** button in the match bottom row. The preference is stored in `localStorage`; when enabled, keyboard actions and match outcomes play audio feedback, and muting suppresses new feedback.
 
 ### Match summary and Champion mode
 

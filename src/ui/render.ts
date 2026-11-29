@@ -1,7 +1,7 @@
 import { layoutSetupActions } from "./layout";
 import type { GameState } from "../state";
 import { shortcutHint } from "./controls";
-import { footerUtilities, intro, matchSoundToggle, seedDialog } from "./setup-templates";
+import { footerUtilities, intro, seedDialog } from "./setup-templates";
 import { game } from "./game-templates";
 import { createHelpers, headerContext, status } from "./helpers";
 import { escapeHtml as esc } from "./utils/escapeHtml";
@@ -43,7 +43,7 @@ function generateHint(state: GameState): string {
  * Generate optional footer settings panel
  */
 function generateSettings(state: GameState): string {
-  return state.match ? matchSoundToggle() : footerUtilities(state);
+  return state.match ? "" : footerUtilities(state);
 }
 
 export function renderApp(root: HTMLElement, state: GameState): void {
@@ -59,7 +59,13 @@ export function renderApp(root: HTMLElement, state: GameState): void {
 
   const settings = generateSettings(state);
   const dialog = !state.match ? seedDialog(state) : "";
-  root.innerHTML = `<div class="app-scroll"><header><div class="brand">JU-DO-KON! <span aria-hidden="true">·</span> CIRCUIT 2600</div><p>${headerContext(state, helpers)}</p></header><main id="game" tabindex="-1" class="${mainClass}">${content}</main><footer><div class="footer-toolbar"><span class="footer-hint">${hint}</span>${settings}</div></footer>${dialog}</div>`;
+  const footer = state.match
+    ? `<footer class="match-footer"><div class="footer-toolbar"><span class="footer-hint">${hint}</span></div></footer>`
+    : `<footer><div class="footer-toolbar"><span class="footer-hint">${hint}</span>${settings}</div></footer>`;
+  const activeMainClass = state.match
+    ? `match-main${state.match.phase === "matchOver" ? " match-main--complete" : ""}`
+    : mainClass;
+  root.innerHTML = `<div class="app-scroll"><header><div class="brand">JU-DO-KON! <span aria-hidden="true">·</span> CIRCUIT 2600</div><p>${headerContext(state, helpers)}</p></header><main id="game" tabindex="-1" class="${activeMainClass}">${content}</main>${footer}${dialog}</div>`;
   if (state.match) mountDojoNotesA2uiIn(root, tacticalNotes(state.match, state));
   if (settingsOpen) {
     const settings = root.querySelector<HTMLDetailsElement>(".footer-settings");

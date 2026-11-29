@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { actionGroup, primaryButton, quietButton } from "./buttons";
+import { actionButton, actionGroup, primaryButton, quietButton } from "./buttons";
 
 describe("buttons", () => {
+  it("uses a shared action button primitive for primary and quiet variants", () => {
+    const root = document.createElement("div");
+    root.innerHTML = actionButton("continue", "Continue <now>", "primary", true, "Enter");
+    const button = root.querySelector<HTMLButtonElement>("#continue");
+
+    expect(button?.classList.contains("control--primary")).toBe(true);
+    expect(button?.disabled).toBe(true);
+    expect(button?.textContent).toContain("Continue <now>");
+    expect(button?.querySelector("kbd")?.textContent).toBe("Enter");
+    expect(button?.querySelector("script")).toBeNull();
+  });
+
   it("shows the keyboard hint visually and exposes it to assistive technology", () => {
     const root = document.createElement("div");
     root.innerHTML = primaryButton("next-enabled", "Next", "Enter", false)

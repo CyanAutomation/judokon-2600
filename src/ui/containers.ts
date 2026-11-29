@@ -41,7 +41,24 @@ export function surface(tag: "aside" | "section", classes: string, label: string
   return `<${tag} class="surface panel ${escapeHtml(classes)}" aria-label="${escapeHtml(label)}"${liveRegion}>${content}</${tag}>`;
 }
 
+/** Reusable semantic grouping for related actions, including mobile action docks. */
+export function actionRow(label: string, content: string, classes = "", mobileSticky = false): string {
+  const classNames = ["action-row", classes, ...(mobileSticky ? ["action-row--mobile-sticky"] : [])]
+    .filter(Boolean)
+    .map(escapeHtml)
+    .join(" ");
+  return `<div class="${classNames}" role="group" aria-label="${escapeHtml(label)}">${content}</div>`;
+}
+
+/** Native collapsed disclosure for supporting content outside the primary task. */
+export function disclosure(summary: string, content: string, classes = "", ariaLabel?: string): string {
+  const classNames = ["surface", "panel", "disclosure", classes].filter(Boolean).map(escapeHtml).join(" ");
+  const label = ariaLabel ? ` aria-label="${escapeHtml(ariaLabel)}"` : "";
+  return `<details class="${classNames}"${label}><summary>${escapeHtml(summary)}</summary><div class="disclosure-content">${content}</div></details>`;
+}
+
 /** Shared one-column menu shell for every staged setup decision. */
-export function terminalMenu(content: string): string {
-  return `<div class="terminal-menu" role="radiogroup">${content}</div><p class="menu-help"><span class="menu-help__keys" aria-hidden="true">↑ ↓</span><span class="menu-help__keyboard">Use the arrow keys or tap a choice. Press Enter to choose.</span><span class="menu-help__touch">Tap a choice to continue.</span></p>`;
+export function terminalMenu(content: string, actionLabel = "Continue"): string {
+  const action = escapeHtml(actionLabel);
+  return `<div class="terminal-menu" role="radiogroup">${content}</div><p class="menu-help"><span class="menu-help__keys" aria-hidden="true">↑ ↓</span><span class="menu-help__keyboard">Choose an option, then press Enter to ${action.toLowerCase()}.</span><span class="menu-help__touch">Tap a choice to select it. Use ${action} when ready.</span></p>`;
 }

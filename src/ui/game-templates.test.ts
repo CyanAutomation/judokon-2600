@@ -113,13 +113,15 @@ it("[REQ-UI-011] shows both fighter cards after the decision without repeating t
   expect(stats!.compareDocumentPosition(pair!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   expect(pair!.contains(player!)).toBe(true);
   expect(pair!.contains(opponent!)).toBe(true);
-  expect(player?.hasAttribute("open")).toBe(true);
-  expect(opponent?.hasAttribute("open")).toBe(true);
+  expect(player?.hasAttribute("open")).toBe(false);
+  expect(opponent?.hasAttribute("open")).toBe(false);
   expect(root.textContent?.match(/Test Judoka/g)).toHaveLength(1);
   expect(Array.from(player?.querySelectorAll(".fighter-stat-value") ?? [], (value) => value.textContent))
     .toEqual(["8", "7", "9", "6", "5"]);
   expect(Array.from(opponent?.querySelectorAll(".fighter-stat-value") ?? [], (value) => value.textContent))
     .toEqual(["??", "??", "??", "??", "??"]);
+  expect(root.querySelector<HTMLDetailsElement>("details.match-details")?.open).toBe(false);
+  expect(root.querySelector('[aria-label="Match actions"]')?.classList.contains("action-row--mobile-sticky")).toBe(true);
 });
 
 it("[REQ-UI-011] reveals the opponent's stat values after a player selection", () => {
@@ -306,13 +308,15 @@ it("[REQ-UI-003] shows the head-to-head payoff before the next action and defers
   const player = root.querySelector(".head-to-head .fighter-card.player");
   const opponent = root.querySelector(".head-to-head .fighter-card.opponent");
   const history = root.querySelector("details.match-history");
+  const matchDetails = root.querySelector<HTMLDetailsElement>("details.match-details");
   const resultPanel = root.querySelector(".result-panel");
-  const next = root.querySelector("#next");
+  const actions = root.querySelector('[aria-label="Match actions"]');
 
-  expect(resultPanel?.nextElementSibling).toBe(pair);
+  expect(resultPanel?.nextElementSibling).toBe(actions);
   expect(pair?.contains(player ?? null)).toBe(true);
   expect(pair?.contains(opponent ?? null)).toBe(true);
-  expect(pair!.compareDocumentPosition(next!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(actions!.compareDocumentPosition(matchDetails!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(matchDetails?.open).toBe(false);
   expect(opponent!.compareDocumentPosition(history!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(root.querySelector('[aria-label="Stat selection"]')).toBeNull();
   expect(root.querySelector(".fighter-card.player .fighter-result")?.textContent).toContain("Power");
@@ -365,8 +369,10 @@ it("[REQ-UI-003] shows the resolved comparison before replay and keeps the break
 
   expect(root.querySelector(".battle-layout")?.getAttribute("data-phase")).toBe("matchOver");
   expect(root.querySelector('[aria-label="Stat selection"]')).toBeNull();
-  expect(result?.nextElementSibling).toBe(pair);
-  expect(pair!.compareDocumentPosition(takeaway!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(result?.nextElementSibling).toBe(takeaway);
+  expect(takeaway!.compareDocumentPosition(replay!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(root.querySelector<HTMLDetailsElement>("details.match-details")?.open).toBe(false);
+  expect(root.querySelector("details.match-details")?.contains(pair ?? null)).toBe(true);
   expect(takeaway!.compareDocumentPosition(replay!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(replay!.compareDocumentPosition(replayDetails!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(replayDetails!.compareDocumentPosition(breakdown!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

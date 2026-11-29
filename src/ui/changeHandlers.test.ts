@@ -3,7 +3,7 @@ import { handleChangeEvent } from "./changeHandlers";
 import { createMockGameState, createChangeEvent } from "../test/mocks";
 
 describe("handleChangeEvent", () => {
-  it("[REQ-UI-014] advances to weight selection when the Weight division is chosen", () => {
+  it("[REQ-UI-034] keeps the division step active after selecting Weight", () => {
     const state = createMockGameState({ division: "absolute", setupStep: "division" });
     const input = document.createElement("input");
     input.type = "radio";
@@ -20,13 +20,13 @@ describe("handleChangeEvent", () => {
     handleChangeEvent(createChangeEvent(input), state, root, handlers);
 
     expect(state.division).toBe("weight");
-    expect(state.setupStep).toBe("weight");
+    expect(state.setupStep).toBe("division");
     expect(handlers.persistPreferences).toHaveBeenCalledOnce();
     expect(handlers.render).toHaveBeenCalledOnce();
   });
 
-  it("updates state.mode when mode radio changes to champion", () => {
-    const state = createMockGameState({ mode: "classic" });
+  it("updates the selected mode without advancing the current step", () => {
+    const state = createMockGameState({ mode: "classic", setupStep: "mode" });
     const input = document.createElement("input");
     input.type = "radio";
     input.dataset.introMode = "champion";
@@ -44,15 +44,18 @@ describe("handleChangeEvent", () => {
     expect(state.mode).toBe("champion");
     expect(handlers.persistPreferences).toHaveBeenCalled();
     expect(handlers.render).toHaveBeenCalled();
-    expect(state.setupStep).toBe("division");
+    expect(state.setupStep).toBe("mode");
   });
 
   it("updates weight class when weight-class input changes", () => {
     const state = createMockGameState({ weight: "random" });
-    const input = document.createElement("input");
+    const input = document.createElement("select");
     input.id = "weight-class";
+    input.innerHTML = '<option value="-73">-73 kg</option>';
     input.value = "-73";
     const root = document.createElement("div");
+    root.append(input);
+    document.body.append(root);
 
     const handlers = {
       render: vi.fn(),
@@ -65,6 +68,7 @@ describe("handleChangeEvent", () => {
     expect(state.weight).toBe("-73");
     expect(handlers.persistPreferences).toHaveBeenCalled();
     expect(handlers.render).toHaveBeenCalled();
+    expect(document.activeElement).toBe(input);
   });
 
   it("[REQ-UI-010] keeps seed dialog edits in the draft until they are saved", () => {

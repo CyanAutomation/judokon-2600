@@ -97,6 +97,9 @@ describe("renderApp", () => {
     expect(sound?.textContent).toContain("Sound: Off");
     expect(sound?.getAttribute("aria-pressed")).toBe("false");
     expect(root.querySelector(".footer-settings")).toBeNull();
+    expect(root.querySelector(".game-actions #sound-enabled")).toBe(sound);
+    expect(root.querySelector("main.match-main")).not.toBeNull();
+    expect(root.querySelector(".match-footer #sound-enabled")).toBeNull();
   });
 
   it("keeps repeated idle selection status visible without replacing the persistent live region", () => {

@@ -68,13 +68,15 @@ describe("setup templates", () => {
     expect(heading?.querySelector("br")).toBeNull();
   });
 
-  it("[REQ-UI-014] starts with game mode as the only setup choice", () => {
+  it("[REQ-UI-034] starts with game mode, explicit Continue, and Quick start", () => {
     const current = state();
     const markup = intro(current);
 
     expect(markup).toContain("Choose game mode");
     expect(markup).toContain("Classic Battle");
     expect(markup).toContain("Champion");
+    expect(markup).toContain('id="continue-setup"');
+    expect(markup).toContain('aria-label="Setup actions"');
     expect(markup).not.toContain("Weight class");
     expect(markup).not.toContain('id="start"');
   });
@@ -127,6 +129,7 @@ describe("setup templates", () => {
     expect(panel?.querySelector("legend")?.textContent).toBe("Choose division");
     expect(panel?.querySelectorAll("fieldset")).toHaveLength(1);
     expect(panel?.querySelector("#start")).toBeNull();
+    expect(panel?.querySelector("#continue-setup")?.textContent).toContain("Continue");
   });
 
   it("renders the selected weight and continuation control in the weight stage", () => {

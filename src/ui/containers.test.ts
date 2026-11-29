@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { badge, definitionList, surface, terminalMenu, valueList } from "./containers";
+import { actionRow, badge, definitionList, disclosure, surface, terminalMenu, valueList } from "./containers";
 
 describe("containers", () => {
   describe("surface", () => {
@@ -29,11 +29,29 @@ describe("containers", () => {
       const help = root.querySelector(".menu-help");
 
       expect(group?.textContent).toContain("Option");
-      expect(help?.textContent?.replace(/\s+/g, " ").trim()).toContain("Use the arrow keys or tap a choice. Press Enter to choose.");
+      expect(help?.textContent?.replace(/\s+/g, " ").trim()).toContain("Tap a choice to select it. Use Continue when ready.");
       expect(help?.querySelector('[aria-hidden="true"]')?.textContent).toBe("↑ ↓");
       expect(help?.querySelector(".menu-help__touch")?.textContent).toContain("Tap a choice");
-      expect(help?.querySelector(".menu-help__keyboard")?.textContent).toContain("Press Enter");
+      expect(help?.querySelector(".menu-help__touch")?.textContent).toContain("Use Continue");
     });
+
+    it("names the action used after selecting a choice", () => {
+      const root = document.createElement("div");
+      root.innerHTML = terminalMenu("<label>Quick</label>", "Start match");
+      expect(root.querySelector(".menu-help")?.textContent).toContain("Use Start match when ready.");
+    });
+  });
+
+  it("provides labeled reusable action rows and collapsed disclosures", () => {
+    const root = document.createElement("div");
+    root.innerHTML = actionRow("Match actions", "<button>Next</button>", "game-actions")
+      + disclosure("Details", "<p>More information</p>", "support-details");
+
+    expect(root.querySelector('[role="group"][aria-label="Match actions"] button')?.textContent).toBe("Next");
+    const details = root.querySelector<HTMLDetailsElement>("details.disclosure.support-details");
+    expect(details?.open).toBe(false);
+    expect(details?.querySelector("summary")?.textContent).toBe("Details");
+    expect(details?.querySelector(".disclosure-content")?.textContent).toBe("More information");
   });
 
   describe("definitionList", () => {
