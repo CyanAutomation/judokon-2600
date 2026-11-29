@@ -194,6 +194,27 @@ test("[REQ-UI-021] safe-area insets are reserved at the outer app edges", async 
   expect(padding.notificationDock.left).toBe("28px");
 });
 
+test("[REQ-UI-022] mobile controls use dark native styling and manipulation gestures", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+
+  const styles = await page.evaluate(() => ({
+    colorScheme: getComputedStyle(document.documentElement).colorScheme,
+    textSizeAdjust: getComputedStyle(document.documentElement).textSizeAdjust,
+    tapHighlight: getComputedStyle(document.documentElement).webkitTapHighlightColor,
+    buttonTouchAction: getComputedStyle(document.querySelector<HTMLElement>("#quick-start")!).touchAction,
+    choiceTouchAction: getComputedStyle(document.querySelector<HTMLElement>(".choice-card")!).touchAction,
+    summaryTouchAction: getComputedStyle(document.querySelector<HTMLElement>("summary")!).touchAction
+  }));
+
+  expect(styles.colorScheme).toBe("dark");
+  expect(styles.textSizeAdjust).toBe("100%");
+  expect(styles.tapHighlight).toBe("rgba(0, 0, 0, 0)");
+  expect(styles.buttonTouchAction).toBe("manipulation");
+  expect(styles.choiceTouchAction).toBe("manipulation");
+  expect(styles.summaryTouchAction).toBe("manipulation");
+});
+
 test("[REQ-GAME-023] summary and Quit keys keep native actions; Undo restores the match", async ({ page }) => {
   await mockBudokonDraw(page);
   await page.setViewportSize({ width: 1280, height: 720 });

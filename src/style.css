@@ -1,7 +1,11 @@
 :root {
+  color-scheme: dark;
   font-family: var(--font-body);
   color: var(--color-text);
   background: var(--color-canvas);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 
   --font-body: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -129,6 +133,17 @@ select {
   font-size: inherit;
 }
 
+button,
+input,
+select,
+summary,
+a,
+[role="button"],
+[role="radio"],
+.choice-card {
+  touch-action: manipulation;
+}
+
 input,
 select {
   border: var(--border);
@@ -157,10 +172,12 @@ select {
   padding: .65rem .8rem;
 }
 
-.control:hover:not(:disabled),
-.choice-card:hover:not(:has(.choice-input:disabled)) {
-  border-color: var(--color-accent);
-  background: var(--color-control-active);
+@media (hover: hover) {
+  .control:hover:not(:disabled),
+  .choice-card:hover:not(:has(.choice-input:disabled)) {
+    border-color: var(--color-accent);
+    background: var(--color-control-active);
+  }
 }
 
 .control:focus-visible,
@@ -179,9 +196,14 @@ summary:focus-visible,
   font-weight: 700;
 }
 
-.control--primary:hover:not(:disabled),
 .control--primary:focus-visible {
   background: var(--color-control-hover);
+}
+
+@media (hover: hover) {
+  .control--primary:hover:not(:disabled) {
+    background: var(--color-control-hover);
+  }
 }
 
 .control--quiet,
@@ -371,7 +393,9 @@ summary:focus-visible,
 }
 
 .choice-card:has(.choice-input:disabled) { cursor: wait; opacity: .55; }
-.choice-card:has(.choice-input:disabled):hover { background: var(--color-surface-raised); }
+@media (hover: hover) {
+  .choice-card:has(.choice-input:disabled):hover { background: var(--color-surface-raised); }
+}
 
 .choice-input {
   position: absolute;

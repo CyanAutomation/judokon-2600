@@ -40,6 +40,22 @@
       "purpose": "any"
     }
   ],
+  "screenshots": [
+    {
+      "src": "/quick-start-mobile.png",
+      "sizes": "360x769",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Quick start on mobile"
+    },
+    {
+      "src": "/match-result-desktop.png",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Match result on desktop"
+    }
+  ],
   "theme_color": "#071006",
   "background_color": "#071006",
   "display": "standalone"
