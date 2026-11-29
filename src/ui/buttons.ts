@@ -12,6 +12,21 @@ export type ActionGroupOptions = {
   mobileSticky?: boolean;
 };
 
+export type ActionButtonVariant = "primary" | "quiet";
+
+/** Shared action button primitive with a consistent accessible shortcut hint. */
+export function actionButton(
+  id: string,
+  label: string,
+  variant: ActionButtonVariant = "quiet",
+  disabled = false,
+  shortcut?: string
+): string {
+  const classes = `control control--${variant} action-button${variant === "primary" ? " primary-action" : " quiet"}`;
+  const hint = shortcut ? shortcutHint(shortcut) : "";
+  return `<button type="button" class="${classes}" id="${escapeHtml(id)}" ${disabled ? "disabled" : ""}><span>${escapeHtml(label)}</span>${hint}</button>`;
+}
+
 /** Shared wrapper for related actions, with an optional sticky mobile layout. */
 export function actionGroup(content: string, options: ActionGroupOptions = {}): string {
   const classes = [
@@ -31,9 +46,9 @@ export function shortcutHint(keys: string): string {
 }
 
 export function primaryButton(id: string, label: string, shortcut: string, disabled = false): string {
-  return `<button type="button" class="control control--primary action-button primary-action" id="${escapeHtml(id)}" ${disabled ? "disabled" : ""}><span>${escapeHtml(label)}</span>${shortcutHint(shortcut)}</button>`;
+  return actionButton(id, label, "primary", disabled, shortcut);
 }
 
 export function quietButton(id: string, label: string, shortcut?: string): string {
-  return `<button type="button" class="control control--quiet action-button quiet" id="${escapeHtml(id)}"><span>${escapeHtml(label)}</span>${shortcut ? shortcutHint(shortcut) : ""}</button>`;
+  return actionButton(id, label, "quiet", false, shortcut);
 }

@@ -16,12 +16,12 @@ export function status(state: GameState): string {
   if (state.errorMessage) return `>> ${state.errorMessage}`;
   if (!state.match) {
     const prompts = {
-      mode: "Pick a mode to begin.",
-      division: "Choose a division.",
-      weight: "Choose a weight class.",
-      length: "Choose a match length.",
+      mode: ">> Choose a mode, then Continue.",
+      division: ">> Choose a division, then Continue.",
+      weight: ">> Choose a weight class, then Continue.",
+      length: ">> Choose a match length, then Start match.",
     } as const;
-    return `>> ${prompts[state.setupStep ?? "mode"]}`;
+    return prompts[state.setupStep ?? "mode"];
   }
   if (state.pendingStat) return ">> Opponent is sizing you up…";
   if (state.match.phase === "selecting") return ">> Pick one of your stats.";

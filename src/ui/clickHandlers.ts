@@ -24,7 +24,6 @@ interface ButtonHandlers {
   saveReplaySeed?: (seed: string) => void;
   toggleSound?: () => void;
   installApp?: () => void;
-  startWithLength?: (points: number) => void;
 }
 
 /**
@@ -36,7 +35,19 @@ const buttonHandlers = new Map<string, ButtonHandler>([
   ["save-seed", (b, _, h) => h.saveReplaySeed?.(b.closest<HTMLElement>(".seed-dialog")?.querySelector<HTMLInputElement>("#replay-seed")?.value ?? "")],
   ["sound-enabled", (_, __, h) => h.toggleSound?.()],
   ["install-app", (_, __, h) => h.installApp?.()],
-  ["confirm-weight", (_, __, h) => h.setSetupStep?.("length")],
+  ["continue-setup", (_, state, h) => {
+    if (state.busy || state.match) return;
+    const step = state.setupStep ?? "mode";
+    const nextStep = step === "mode"
+      ? "division"
+      : step === "division"
+        ? state.division === "weight" ? "weight" : "length"
+        : null;
+    if (nextStep) h.setSetupStep?.(nextStep);
+  }],
+  ["confirm-weight", (_, state, h) => {
+    if (!state.busy && !state.match) h.setSetupStep?.("length");
+  }],
   ["start", (_, __, h) => h.start()],
   ["quick-start", (_, __, h) => h.start()],
   ["retry", (_, __, h) => h.start()],
@@ -51,59 +62,7 @@ export function handleClickEvent(
   state: GameState,
   handlers: ButtonHandlers
 ): void {
-  const target = e.target as Element;
-
-  if (confirmCurrentSetupChoice(target, state, handlers)) return;
-  if (startFromLengthChoice(target, e, state, handlers)) return;
-  dispatchButtonAction(target, state, handlers);
-}
-
-function confirmCurrentSetupChoice(
-  target: Element,
-  state: GameState,
-  handlers: ButtonHandlers
-): boolean {
-  const setupChoice = findSetupChoice(target);
-  if (state.match || state.busy || !setupChoice?.checked) return false;
-
-  const nextStep = confirmedSetupStep(state, setupChoice);
-  if (!nextStep) return false;
-
-  handlers.setSetupStep?.(nextStep);
-  return true;
-}
-
-function findSetupChoice(target: Element): HTMLInputElement | null {
-  return target.closest<HTMLInputElement>("input[data-intro-mode], input[data-division]")
-    ?? target.closest<HTMLLabelElement>(".choice-card")?.querySelector<HTMLInputElement>("input[data-intro-mode], input[data-division]")
-    ?? null;
-}
-
-function confirmedSetupStep(state: GameState, setupChoice: HTMLInputElement): SetupStep | null {
-  if (state.setupStep === "mode" && setupChoice.dataset.introMode === state.mode) return "division";
-  if (state.setupStep === "division" && setupChoice.dataset.division === state.division) {
-    return setupChoice.dataset.division === "weight" ? "weight" : "length";
-  }
-  return null;
-}
-
-function startFromLengthChoice(
-  target: Element,
-  event: MouseEvent,
-  state: GameState,
-  handlers: ButtonHandlers
-): boolean {
-  const lengthChoice = target.closest<HTMLInputElement>("input[data-length]")
-    ?? target.closest<HTMLElement>(".choice-card")?.querySelector<HTMLInputElement>("input[data-length]");
-  if (lengthChoice && !state.match && !state.busy && handlers.startWithLength) {
-    const points = Number(lengthChoice.dataset.length);
-    if (Number.isInteger(points) && points > 0) {
-      event.preventDefault();
-      handlers.startWithLength(points);
-      return true;
-    }
-  }
-  return false;
+  dispatchButtonAction(e.target as Element, state, handlers);
 }
 
 function dispatchButtonAction(target: Element, state: GameState, handlers: ButtonHandlers): void {

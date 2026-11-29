@@ -32,6 +32,28 @@ describe("handleIntroKeyboard", () => {
   });
 
   describe("cursor-based step handlers (mode/division)", () => {
+    it("[REQ-UI-034] selects the keyboard cursor and requires the explicit Continue action", () => {
+      const state = createMockGameState({ setupStep: "mode", setupCursor: 1 });
+      const handlers = { choose: vi.fn(), start: vi.fn(), keyboardTick: vi.fn(), moveCursor: vi.fn() };
+      const root = document.createElement("div");
+      const classic = document.createElement("input");
+      classic.type = "radio";
+      classic.setAttribute("data-intro-mode", "classic");
+      const selected = document.createElement("input");
+      selected.type = "radio";
+      selected.setAttribute("data-intro-mode", "champion");
+      const continueButton = document.createElement("button");
+      continueButton.id = "continue-setup";
+      root.append(classic, selected, continueButton);
+      const select = vi.spyOn(selected, "click");
+      const advance = vi.spyOn(continueButton, "click");
+
+      handleIntroKeyboard(createKeyboardEvent("Enter", { cancelable: true }), state, root, handlers);
+
+      expect(select).toHaveBeenCalledOnce();
+      expect(advance).toHaveBeenCalledOnce();
+    });
+
     it.each([
       {
         step: "mode" as const,

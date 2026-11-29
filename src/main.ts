@@ -160,7 +160,6 @@ function createClickHandlers() {
     closeSeedModal: () => handleCloseSeedModal(state, deps),
     saveReplaySeed: (seed: string) => handleSaveReplaySeed(state, seed, deps),
     toggleSound: () => handleToggleSound(setSoundEnabled, deps),
-    startWithLength: (points: number) => { if (!state.busy) void start(state, deps, points); },
     installApp: () => { void installPrompt.install(); }
   };
 }

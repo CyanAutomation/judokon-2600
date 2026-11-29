@@ -50,10 +50,12 @@ function createCursorStepHandler(
       }
     }
 
-    // Handle Enter/Space to confirm
+    // Select the highlighted option, then advance with the explicit action.
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
-      root.querySelectorAll<HTMLInputElement>(config.optionSelector)[currentCursor]?.click();
+      const selected = root.querySelectorAll<HTMLInputElement>(config.optionSelector)[currentCursor];
+      if (selected && !selected.checked) selected.click();
+      root.querySelector<HTMLButtonElement>("#continue-setup")?.click();
       return true;
     }
 

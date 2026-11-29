@@ -18,11 +18,10 @@ function handleDivisionChange(
   onUpdate: { render: () => void; persistPreferences: () => void }
 ): void {
   state.division = input.dataset.division === "weight" ? "weight" : "absolute";
-  state.setupStep = state.division === "weight" ? "weight" : "length";
-  if (state.setupStep === "length") state.setupCursor = state.lengthIndex;
+  state.setupCursor = state.division === "weight" ? 1 : 0;
   onUpdate.persistPreferences();
   onUpdate.render();
-  root.querySelector<HTMLElement>(state.division === "weight" ? "#weight-class" : "#length-3")?.focus();
+  root.querySelector<HTMLInputElement>(state.division === "weight" ? "#division-weight" : "#division-absolute")?.focus();
 }
 
 /**
@@ -35,11 +34,10 @@ function handleModeChange(
   onUpdate: { render: () => void; persistPreferences: () => void }
 ): void {
   state.mode = input.dataset.introMode === "champion" ? "champion" : "classic";
-  state.setupStep = "division";
-  state.setupCursor = state.division === "weight" ? 1 : 0;
+  state.setupCursor = state.mode === "champion" ? 1 : 0;
   onUpdate.persistPreferences();
   onUpdate.render();
-  root.querySelector<HTMLInputElement>("#division-absolute")?.focus();
+  root.querySelector<HTMLInputElement>(state.mode === "champion" ? "#mode-champion" : "#mode-classic")?.focus();
 }
 
 /**
@@ -99,6 +97,10 @@ export function handleChangeEvent(
 
   if (input.id === "weight-class") {
     handleWeightChange(input, state);
+    onUpdate.persistPreferences();
+    onUpdate.render();
+    root.querySelector<HTMLSelectElement>("#weight-class")?.focus({ preventScroll: true });
+    return;
   } else if (input.id === "sound-enabled") {
     handleSoundChange(input, onUpdate);
   } else {

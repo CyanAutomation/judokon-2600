@@ -1,5 +1,14 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { mockBudokonDraw } from "./support/budokon";
+
+async function startClassicAbsoluteMatch(page: Page, length: "Quick" | "Long" = "Quick") {
+  await page.getByText("Classic Battle", { exact: true }).click();
+  await page.locator("#continue-setup").click();
+  await page.getByText("Absolute", { exact: true }).click();
+  await page.locator("#continue-setup").click();
+  await page.getByText(length, { exact: true }).click();
+  await page.locator("#start").click();
+}
 
 test("[REQ-UI-022] player can reach stat choices that fit at mobile and desktop widths", async ({ page }) => {
   await mockBudokonDraw(page);
@@ -7,9 +16,7 @@ test("[REQ-UI-022] player can reach stat choices that fit at mobile and desktop 
   await page.goto("/");
   await expect(page.getByRole("group", { name: "Choose game mode" })).toBeVisible();
 
-  await page.getByText("Classic Battle", { exact: true }).click();
-  await page.getByText("Absolute", { exact: true }).click();
-  await page.getByText("Quick", { exact: true }).click();
+  await startClassicAbsoluteMatch(page);
 
   await expect(page.getByRole("heading", { name: "Choose a stat" })).toBeVisible();
   await expect(page.locator('[data-stat="power"]')).toBeVisible();
@@ -29,13 +36,11 @@ test("[REQ-UI-003] round result keeps the comparison and next action in view on 
   await mockBudokonDraw(page);
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/");
-  await page.getByText("Classic Battle", { exact: true }).click();
-  await page.getByText("Absolute", { exact: true }).click();
-  await page.getByText("Quick", { exact: true }).click();
+  await startClassicAbsoluteMatch(page);
 
   await page.locator('[data-stat="power"]').click();
   await expect(page.locator("#next")).toBeVisible();
-  await expect(page.locator(".head-to-head")).toBeVisible();
+  await expect(page.locator(".result-panel")).toContainText("You scored");
   await expect.poll(() => page.evaluate(() => (document.activeElement as HTMLElement | null)?.id)).toBe("next");
 
   const appScroll = page.locator(".app-scroll");
@@ -53,7 +58,7 @@ test("[REQ-UI-003] round result keeps the comparison and next action in view on 
   await page.setViewportSize({ width: 360, height: 720 });
   await page.locator('[data-stat="speed"]').click();
   await expect(page.locator("#next")).toBeVisible();
-  await expect(page.locator(".head-to-head")).toBeVisible();
+  await expect(page.locator(".result-panel")).toContainText("You scored");
 
   await expect(appScroll).toHaveCount(1);
   const mobileAction = await page.locator("#next").evaluate((button) => {
@@ -70,13 +75,13 @@ test("[REQ-GAME-023] summary and Quit keys keep native actions; Undo restores th
   await mockBudokonDraw(page);
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/");
-  await page.getByText("Classic Battle", { exact: true }).click();
-  await page.getByText("Absolute", { exact: true }).click();
-  await page.getByText("Quick", { exact: true }).click();
+  await startClassicAbsoluteMatch(page);
   await page.locator('[data-stat="power"]').click();
 
   const history = page.locator("details.match-history");
-  await history.locator("summary").focus();
+  const historySummary = history.locator("summary");
+  await historySummary.focus();
+  await expect(historySummary).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(history).toHaveAttribute("open", "");
   await expect(page.locator("#next")).toBeVisible();
@@ -132,6 +137,7 @@ test("[REQ-UI-025] Quick start opens the default match and its glossary and hist
   await page.locator('[data-stat="power"]').click();
   const history = page.locator("details.match-history");
   await history.locator("summary").click();
+  await expect(history).toHaveAttribute("open", "");
   const row = history.locator("li").first();
   await expect(row).toContainText(`${firstOpponent!.firstname} ${firstOpponent!.surname}`);
   await expect(row).toContainText(`You ${firstPlayer!.stats.power} · Opponent ${firstOpponent!.stats.power}`);
@@ -145,6 +151,7 @@ test("[REQ-UI-025] Quick start opens the default match and its glossary and hist
   await page.setViewportSize({ width: 360, height: 720 });
   const updatedHistory = page.locator("details.match-history");
   await updatedHistory.locator("summary").click();
+  await expect(updatedHistory).toHaveAttribute("open", "");
   await expect(updatedHistory).toHaveAttribute("open", "");
   const secondRow = updatedHistory.locator("li").nth(1);
   await expect(secondRow).toContainText(`${secondOpponent!.firstname} ${secondOpponent!.surname}`);
@@ -272,9 +279,7 @@ test("a failed buffer refill preserves the match and recovers on the next-round 
     ]
   });
   await page.goto("/");
-  await page.getByText("Classic Battle", { exact: true }).click();
-  await page.getByText("Absolute", { exact: true }).click();
-  await page.getByText("Long", { exact: true }).click();
+  await startClassicAbsoluteMatch(page, "Long");
   await expect(page.getByRole("heading", { name: "Choose a stat" })).toBeVisible();
 
   for (let round = 0; round < 3; round += 1) {

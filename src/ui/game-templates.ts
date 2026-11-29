@@ -5,14 +5,15 @@
  */
 
 import { STAT_KEYS, type StatKey } from "../api/types";
-import { actionGroup, buttonChoice, type ButtonChoiceConfig, primaryButton, quietButton, surface } from "./controls";
+import { actionRow, buttonChoice, type ButtonChoiceConfig, disclosure, primaryButton, quietButton, surface, utilityButton } from "./controls";
 import { type Match, type MatchResult, rankedStats, strongestStats } from "../game/game";
 import { type GameState } from "../state";
 import { labels, type Helpers } from "./helpers";
-import { matchOutcomeCopy, roundOutcomeCopy } from "./constants";
+import { matchOutcomeCopy, pointRule, roundOutcomeCopy } from "./constants";
 import { escapeHtml as esc } from "./utils/escapeHtml";
 import { championProgress, matchBreakdownContent, matchTakeaway } from "./match-templates";
 import { fighterCard } from "./fighterCard";
+import { getSoundEnabled } from "./helpers/soundStorage";
 
 /**
  * Generate score pips
@@ -50,12 +51,12 @@ function callout(m: Match, r: MatchResult, helpers: Helpers): string {
 function historyStrip(state: GameState): string {
   if (!state.history.length) return "";
   const count = state.history.length;
-  return `<details class="match-history reference-disclosure" aria-label="Round history"><summary>Round history · ${count} ${count === 1 ? "round" : "rounds"}</summary><ol tabindex="0" aria-label="Round history. Use the left and right arrow keys to view all rounds.">${state.history.map((h) => {
+  return disclosure(`Round history · ${count} ${count === 1 ? "round" : "rounds"}`, `<ol tabindex="0" aria-label="Round history. Use the left and right arrow keys to view all rounds.">${state.history.map((h) => {
     const comparison = h.playerValue !== undefined && h.opponentValue !== undefined
       ? `You ${h.playerValue} · Opponent ${h.opponentValue}`
       : "Details unavailable after restore";
     return `<li class="${h.outcome}"><span>R${h.roundNumber} · ${labels[h.stat]}</span><strong>${esc(h.opponentName ?? "Opponent details unavailable")}</strong><span class="history-values">${comparison}</span><span>${h.outcome === "player" ? "WIN" : h.outcome === "opponent" ? "LOSS" : "DRAW"}</span></li>`;
-  }).join("")}</ol></details>`;
+  }).join("")}</ol>`, "match-history reference-disclosure", "Round history");
 }
 
 /**
@@ -82,7 +83,7 @@ function resultPanel(m: Match, r: MatchResult, helpers: Helpers): string {
  * Generate game screen HTML
  */
 export function game(m: Match, state: GameState, helpers: Helpers): string {
-  return `${scoreboard(m, state.result)}<section class="battle-layout" data-phase="${m.phase}">${phaseContent(m, state, helpers)}</section>`;
+  return `<section class="battle-layout" data-phase="${m.phase}">${phaseContent(m, state, helpers)}</section>`;
 }
 
 function statChoices(m: Match, state: GameState): string {
@@ -110,44 +111,52 @@ function commitment(state: GameState): string {
 function matchActions(m: Match, state: GameState): string {
   const action = m.phase === "awaitingNext"
     ? primaryButton("next", "Next round", "Enter", state.busy)
-    : primaryButton("replay", "Replay match", "Enter");
+    : m.phase === "matchOver" ? primaryButton("replay", "Replay match", "Enter") : "";
   const quitLabel = m.phase === "matchOver" ? "Change settings" : "Quit match";
-  return actionGroup(`${action}${quietButton("quit", quitLabel, "Esc / Q")}`, {
-    label: "Match actions",
-    className: "game-actions",
-  });
+  const soundEnabled = getSoundEnabled();
+  const sound = utilityButton("sound-enabled", `Sound: ${soundEnabled ? "On" : "Off"}`, soundEnabled);
+  return actionRow("Match actions", `${action}${sound}${quietButton("quit", quitLabel, "Esc / Q")}`, `game-actions${m.phase === "matchOver" ? " game-actions--complete" : ""}`, true);
 }
 
 function replayTools(state: GameState): string {
-  return `<details class="replay-details reference-disclosure"><summary>Replay details</summary><div class="replay-tools">${quietButton("copy-seed", "Copy replay seed", "Copy")}<p class="replay-seed">Replay seed: <code>${esc(state.activeSeed)}</code></p>${state.seedMessage ? `<p class="seed-message" role="status">${esc(state.seedMessage)}</p>` : ""}</div></details>`;
+  return disclosure("Replay details", `<div class="replay-tools">${quietButton("copy-seed", "Copy replay seed", "Copy")}<p class="replay-seed">Replay seed: <code>${esc(state.activeSeed)}</code></p>${state.seedMessage ? `<p class="seed-message" role="status">${esc(state.seedMessage)}</p>` : ""}</div>`, "replay-details reference-disclosure");
 }
 
 function decisionArea(m: Match, state: GameState): string {
-  const scout = state.result ? "" : `<aside class="scout-report" aria-label="Opponent intel"><p><span class="eyebrow">Opponent top two stats</span><strong>${rankedStats(m.opponent).slice(0, 2).map(stat => labels[stat]).join(" / ")}</strong></p><details class="scout-tip"><summary>Scouting tip</summary><p>Use this as a guide; the opponent’s exact values appear after your pick.</p></details></aside>`;
-  const glossary = `<details class="stat-glossary reference-disclosure"><summary>What do these stats mean?</summary><dl><dt>Kumi-kata</dt><dd>Grip fighting</dd><dt>Ne-waza</dt><dd>Ground work</dd></dl></details>`;
-  return `<section class="round-decision" aria-labelledby="decision-heading"><h2 id="decision-heading" class="decision-heading">Choose a stat</h2>${scout}${statChoices(m, state)}${glossary}</section>`;
+  const scout = state.result ? "" : `<aside class="scout-report" aria-label="Opponent intel"><p><span class="eyebrow">Opponent top two stats</span><strong>${rankedStats(m.opponent).slice(0, 2).map(stat => labels[stat]).join(" / ")}</strong></p>${disclosure("Scouting tip", "<p>Use this as a guide; the opponent’s exact values appear after your pick.</p>", "scout-tip")}</aside>`;
+  const glossary = disclosure("What do these stats mean?", "<dl><dt>Kumi-kata</dt><dd>Grip fighting</dd><dt>Ne-waza</dt><dd>Ground work</dd></dl>", "stat-glossary reference-disclosure");
+  const decisionGuide = `<p class="decision-guide">Pick one of your judoka’s stats. ${pointRule}</p>`;
+  return `<section class="round-decision" aria-labelledby="decision-heading"><h2 id="decision-heading" class="decision-heading">Choose a stat</h2>${scout}${decisionGuide}${statChoices(m, state)}${glossary}</section>`;
 }
 
 function fighterPair(m: Match, state: GameState, helpers: Helpers): string {
   const revealOpponent = Boolean(state.pendingStat || state.result);
   const selectedStat = state.result?.stat ?? (state.pendingStat as StatKey | null);
-  const open = !state.result;
+  const open = Boolean(state.pendingStat || state.result);
   return `<section class="head-to-head" aria-label="Head-to-head"><div class="fighter-pair">${fighterCard({ judoka: m.player, side: "player", helpers, result: state.result, selectedStat, revealStats: true, open })}${fighterCard({ judoka: m.opponent, side: "opponent", helpers, result: state.result, selectedStat, revealStats: revealOpponent, open })}</div></section>`;
 }
 
+function matchDetails(m: Match, state: GameState, helpers: Helpers): string {
+  return disclosure("Judoka and match details", fighterPair(m, state, helpers), "match-details");
+}
+
+function supportingDetails(m: Match, state: GameState, helpers: Helpers): string {
+  return `${championProgress(m, state, helpers)}${historyStrip(state)}`;
+}
+
 function selectingContent(m: Match, state: GameState, helpers: Helpers): string {
-  return `${decisionArea(m, state)}${commitment(state)}${fighterPair(m, state, helpers)}${championProgress(m, state, helpers)}${historyStrip(state)}`;
+  return `<section class="battle-primary" aria-label="Round play">${scoreboard(m, state.result)}${decisionArea(m, state)}${commitment(state)}${matchActions(m, state)}</section>${matchDetails(m, state, helpers)}${supportingDetails(m, state, helpers)}`;
 }
 
 function nextRoundContent(m: Match, state: GameState, helpers: Helpers): string {
   const resolved = state.result ? resultPanel(m, state.result, helpers) : "";
-  return `${resolved}${fighterPair(m, state, helpers)}${matchActions(m, state)}${historyStrip(state)}${championProgress(m, state, helpers)}`;
+  return `<section class="battle-primary" aria-label="Round result">${scoreboard(m, state.result)}${resolved}${matchActions(m, state)}</section>${matchDetails(m, state, helpers)}${supportingDetails(m, state, helpers)}`;
 }
 
 function completedMatchContent(m: Match, state: GameState, helpers: Helpers): string {
   const resolved = state.result ? resultPanel(m, state.result, helpers) : "";
-  const postMatch = `<details class="match-breakdown"><summary>Match breakdown</summary><div class="post-match-summary">${matchBreakdownContent(m, state)}</div></details>`;
-  return `${resolved}${fighterPair(m, state, helpers)}${matchTakeaway(m, state)}${matchActions(m, state)}${replayTools(state)}${postMatch}${historyStrip(state)}${championProgress(m, state, helpers)}`;
+  const postMatch = disclosure("Match breakdown", `<div class="post-match-summary">${matchBreakdownContent(m, state)}</div>`, "match-breakdown");
+  return `<section class="battle-primary" aria-label="Match result">${scoreboard(m, state.result)}${resolved}${matchTakeaway(m, state)}${matchActions(m, state)}${replayTools(state)}${postMatch}</section>${matchDetails(m, state, helpers)}${supportingDetails(m, state, helpers)}`;
 }
 
 function phaseContent(m: Match, state: GameState, helpers: Helpers): string {

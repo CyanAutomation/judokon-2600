@@ -14,15 +14,15 @@ describe("status", () => {
     expect(status(state)).toBe(">> Putting your matchup together…");
   });
 
-  it("[REQ-UI-009] prompts for setup when no match is active", () => {
+  it("[REQ-UI-034] prompts the player to make a choice and explicitly continue", () => {
     expect(status(createMockGameState({ match: null, setupStep: "mode" })))
-      .toBe(">> Pick a mode to begin.");
+      .toBe(">> Choose a mode, then Continue.");
   });
 
   it.each([
-    ["division", ">> Choose a division."],
-    ["weight", ">> Choose a weight class."],
-    ["length", ">> Choose a match length."],
+    ["division", ">> Choose a division, then Continue."],
+    ["weight", ">> Choose a weight class, then Continue."],
+    ["length", ">> Choose a match length, then Start match."],
   ] as const)("prompts for the active %s setup step", (setupStep, expected) => {
     expect(status(createMockGameState({ match: null, setupStep }))).toBe(expected);
   });

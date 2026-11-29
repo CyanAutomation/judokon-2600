@@ -5,6 +5,7 @@ import {
   handleOpenSeedModal,
   handleSaveReplaySeed,
   handleSetupStepClick,
+  chooseLength,
   start,
   type OrchestratorDeps
 } from "../game/orchestrator";
@@ -35,16 +36,19 @@ function createInteractiveApp(state: GameState) {
     setSetupStep: (step: SetupStep) => handleSetupStepClick(state, step, deps),
     openSeedModal: () => handleOpenSeedModal(state, deps),
     closeSeedModal: () => handleCloseSeedModal(state, deps),
-    saveReplaySeed: (seed: string) => handleSaveReplaySeed(state, seed, deps),
-    startWithLength: (points: number) => { startOperation = start(state, deps, points); }
+    saveReplaySeed: (seed: string) => handleSaveReplaySeed(state, seed, deps)
   };
 
   root.addEventListener("click", event => handleClickEvent(event, state, handlers));
-  root.addEventListener("change", event => handleChangeEvent(event, state, root, {
-    render,
-    persistPreferences: () => persistPreferences(state),
-    setSoundEnabled: () => undefined
-  }));
+  root.addEventListener("change", event => {
+    handleChangeEvent(event, state, root, {
+      render,
+      persistPreferences: () => persistPreferences(state),
+      setSoundEnabled: () => undefined
+    });
+    const input = event.target as HTMLInputElement;
+    if (input.dataset.length && input.checked) chooseLength(state, Number(input.dataset.length), deps);
+  });
   render();
 
   return {
@@ -89,16 +93,21 @@ describe("setup choices", () => {
       preferenceKey: "judokon.divisionMode",
       preferenceValue: "weight"
     }
-  ])("[REQ-UI-014] choosing a new $description advances the rendered setup", scenario => {
+  ])("[REQ-UI-034] choosing a new $description updates selection and waits for Continue", scenario => {
     const state = createMockGameState(scenario.state);
     const { root } = createInteractiveApp(state);
 
     root.querySelector<HTMLInputElement>(scenario.selector)!.click();
 
+    expect(state.setupStep).toBe(scenario.description === "mode" ? "mode" : "division");
+    expect(root.querySelector("fieldset legend")?.textContent).toBe(scenario.description === "mode" ? "Choose game mode" : "Choose division");
+    expect(localStorage.getItem(scenario.preferenceKey)).toBe(scenario.preferenceValue);
+
+    root.querySelector<HTMLButtonElement>("#continue-setup")!.click();
+
     expect(state.setupStep).toBe(scenario.expectedStep);
     expect(root.querySelector("fieldset legend")?.textContent).toBe(scenario.expectedLegend);
     expect(root.querySelector(".setup-context")?.textContent).toContain(scenario.expectedSummary);
-    expect(localStorage.getItem(scenario.preferenceKey)).toBe(scenario.preferenceValue);
   });
 
   it.each([
@@ -112,11 +121,15 @@ describe("setup choices", () => {
       selector: "#division-absolute",
       expectedLegend: "Choose match length"
     }
-  ])("[REQ-UI-014] clicking the selected $step choice advances to the next setup stage", scenario => {
+  ])("[REQ-UI-034] clicking the selected $step choice waits for explicit Continue", scenario => {
     const state = createMockGameState({ setupStep: scenario.step });
     const { root } = createInteractiveApp(state);
 
     root.querySelector<HTMLInputElement>(scenario.selector)!.click();
+
+    expect(root.querySelector("fieldset legend")?.textContent).toBe(scenario.step === "mode" ? "Choose game mode" : "Choose division");
+
+    root.querySelector<HTMLButtonElement>("#continue-setup")!.click();
 
     expect(root.querySelector("fieldset legend")?.textContent).toBe(scenario.expectedLegend);
   });
@@ -176,11 +189,16 @@ describe("replay seed dialog", () => {
   });
 });
 
-it("[REQ-GAME-013] starts with the selected target when a match length is clicked", async () => {
+it("[REQ-UI-034] selects a match length without starting until Start match is activated", async () => {
   const state = createMockGameState({ setupStep: "length", replaySeed: "length-choice-seed" });
   const { root, drawBatch, getStartOperation } = createInteractiveApp(state);
 
   root.querySelector<HTMLInputElement>('#length-5')!.click();
+
+  expect(state.target).toBe(5);
+  expect(getStartOperation()).toBeUndefined();
+
+  root.querySelector<HTMLButtonElement>("#start")!.click();
 
   const operation = getStartOperation();
   expect(operation).toBeDefined();
