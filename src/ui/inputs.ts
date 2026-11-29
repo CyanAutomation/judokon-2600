@@ -37,11 +37,11 @@ const attributes = (values: Record<string, string> = {}): string =>
 
 export function buttonChoice(config: ButtonChoiceConfig): string {
   const { label, shortcut, value, data, disabled = false, selected = false, strongest = false } = config;
-  return `<button type="button" class="control control--choice action-button option-card ${selected ? "is-selected" : ""} ${strongest ? "is-strongest" : ""}" ${data} ${disabled ? "disabled" : ""} aria-pressed="${selected}"><span class="choice-primary"><span class="choice-label">${escapeHtml(label)}</span><strong class="choice-value">${escapeHtml(value)}</strong></span><span class="choice-meta">${strongest ? '<em class="choice-marker">Your best</em>' : ""}${shortcutHint(shortcut)}</span></button>`;
+  return `<button type="button" class="control control--choice action-button touch-target option-card ${selected ? "is-selected" : ""} ${strongest ? "is-strongest" : ""}" ${data} ${disabled ? "disabled" : ""} aria-pressed="${selected}"><span class="choice-primary"><span class="choice-label">${escapeHtml(label)}</span><strong class="choice-value">${escapeHtml(value)}</strong></span><span class="choice-meta">${strongest ? '<em class="choice-marker">Your best</em>' : ""}${shortcutHint(shortcut)}</span></button>`;
 }
 
 export function utilityButton(id: string, label: string, pressed?: boolean): string {
-  return `<button type="button" class="control control--utility utility-button" id="${escapeHtml(id)}"${pressed === undefined ? "" : ` aria-pressed="${pressed}"`}><span>${escapeHtml(label)}</span></button>`;
+  return `<button type="button" class="control control--utility utility-button touch-target" id="${escapeHtml(id)}"${pressed === undefined ? "" : ` aria-pressed="${pressed}"`}><span>${escapeHtml(label)}</span></button>`;
 }
 
 /**

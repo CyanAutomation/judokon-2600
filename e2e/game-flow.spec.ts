@@ -215,6 +215,61 @@ test("[REQ-UI-022] mobile controls use dark native styling and manipulation gest
   expect(styles.summaryTouchAction).toBe("manipulation");
 });
 
+test("[REQ-UI-023] touch targets stay large and the narrow match layout fits 320px", async ({ page }) => {
+  await mockBudokonDraw(page);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/");
+  await page.getByText("Classic Battle", { exact: true }).click();
+  await page.locator("#continue-setup").click();
+  await page.setViewportSize({ width: 320, height: 640 });
+
+  const setupEditHeight = await page.locator(".setup-change").evaluate(element => element.getBoundingClientRect().height);
+  const footerHintHeight = await page.locator(".footer-hint").evaluate(element => element.getBoundingClientRect().height);
+
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.getByText("Absolute", { exact: true }).click();
+  await page.locator("#continue-setup").click();
+  await page.getByText("Quick", { exact: true }).click();
+  await page.locator("#start").click();
+  await page.locator('[data-stat="power"]').click();
+  await expect(page.locator("#next")).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 640 });
+
+  const mobileLayout = await page.evaluate(() => {
+    const rectHeight = (selector: string) => document.querySelector<HTMLElement>(selector)!.getBoundingClientRect().height;
+    const buttonLabels = Array.from(document.querySelectorAll<HTMLElement>(".game-actions > button > span:first-child"), label => {
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      return range.getClientRects().length;
+    });
+    return {
+      utilityHeight: rectHeight(".game-actions .utility-button"),
+      actionHeights: Array.from(document.querySelectorAll<HTMLElement>(".game-actions > button"), button => button.getBoundingClientRect().height),
+      summaryHeights: Array.from(document.querySelectorAll<HTMLElement>("summary"), summary => summary.getBoundingClientRect().height),
+      rarityFontSize: getComputedStyle(document.querySelector<HTMLElement>(".fighter-summary .rarity")!).fontSize,
+      rarityOverflows: (() => {
+        const rarity = document.querySelector<HTMLElement>(".fighter-summary .rarity")!;
+        return rarity.scrollWidth > rarity.clientWidth;
+      })(),
+      buttonLabels,
+      documentWidth: document.documentElement.scrollWidth,
+      bodyWidth: document.body.scrollWidth,
+      viewportWidth: window.innerWidth
+    };
+  });
+
+  expect(setupEditHeight).toBeGreaterThanOrEqual(44);
+  expect(footerHintHeight).toBeGreaterThanOrEqual(44);
+  expect(mobileLayout.utilityHeight).toBeGreaterThanOrEqual(44);
+  expect(mobileLayout.actionHeights.every(height => height >= 44)).toBe(true);
+  expect(mobileLayout.summaryHeights.every(height => height >= 44)).toBe(true);
+  expect(Number.parseFloat(mobileLayout.rarityFontSize)).toBeGreaterThanOrEqual(12);
+  expect(mobileLayout.rarityOverflows).toBe(false);
+  expect(mobileLayout.buttonLabels, JSON.stringify(mobileLayout)).toEqual([1, 1, 1]);
+  expect(mobileLayout.documentWidth).toBeLessThanOrEqual(mobileLayout.viewportWidth);
+  expect(mobileLayout.bodyWidth).toBeLessThanOrEqual(mobileLayout.viewportWidth);
+});
+
 test("[REQ-GAME-023] summary and Quit keys keep native actions; Undo restores the match", async ({ page }) => {
   await mockBudokonDraw(page);
   await page.setViewportSize({ width: 1280, height: 720 });

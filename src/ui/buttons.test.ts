@@ -8,6 +8,7 @@ describe("buttons", () => {
     const button = root.querySelector<HTMLButtonElement>("#continue");
 
     expect(button?.classList.contains("control--primary")).toBe(true);
+    expect(button?.classList.contains("touch-target")).toBe(true);
     expect(button?.disabled).toBe(true);
     expect(button?.textContent).toContain("Continue <now>");
     expect(button?.querySelector("kbd")?.textContent).toBe("Enter");

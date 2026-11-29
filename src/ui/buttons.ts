@@ -22,7 +22,7 @@ export function actionButton(
   disabled = false,
   shortcut?: string
 ): string {
-  const classes = `control control--${variant} action-button${variant === "primary" ? " primary-action" : " quiet"}`;
+  const classes = `control control--${variant} action-button touch-target${variant === "primary" ? " primary-action" : " quiet"}`;
   const hint = shortcut ? shortcutHint(shortcut) : "";
   return `<button type="button" class="${classes}" id="${escapeHtml(id)}" ${disabled ? "disabled" : ""}><span>${escapeHtml(label)}</span>${hint}</button>`;
 }

@@ -23,7 +23,7 @@ class SnackbarController implements Snackbar {
 
   constructor(host: HTMLElement) {
     host.classList.add("notification-dock");
-    host.innerHTML = '<div class="snackbar" role="group" aria-label="Notification" hidden><p class="snackbar-message"></p><button type="button" class="control control--quiet quiet" data-action hidden></button><button type="button" class="control control--quiet quiet" data-dismiss aria-label="Dismiss notification">Dismiss</button></div><span class="visually-hidden" data-game-status role="status" aria-live="polite" aria-atomic="true"></span><span class="visually-hidden" data-notice-status role="status" aria-live="polite" aria-atomic="true"></span>';
+    host.innerHTML = '<div class="snackbar" role="group" aria-label="Notification" hidden><p class="snackbar-message"></p><button type="button" class="control control--quiet quiet touch-target" data-action hidden></button><button type="button" class="control control--quiet quiet touch-target" data-dismiss aria-label="Dismiss notification">Dismiss</button></div><span class="visually-hidden" data-game-status role="status" aria-live="polite" aria-atomic="true"></span><span class="visually-hidden" data-notice-status role="status" aria-live="polite" aria-atomic="true"></span>';
     this.bar = host.querySelector<HTMLElement>(".snackbar")!;
     this.message = host.querySelector<HTMLElement>(".snackbar-message")!;
     this.gameStatusAnnouncement = host.querySelector<HTMLElement>("[data-game-status]")!;
