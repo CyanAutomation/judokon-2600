@@ -151,6 +151,49 @@ test("[REQ-UI-020] match actions stay clear of the mobile notification dock", as
   }
 });
 
+test("[REQ-UI-021] safe-area insets are reserved at the outer app edges", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.addStyleTag({ content: ":root { --safe-area-top: 47px; --safe-area-right: 16px; --safe-area-bottom: 34px; --safe-area-left: 16px; }" });
+
+  const sectionPadding = async () => page.evaluate(() => {
+    const padding = (selector: string) => {
+      const style = getComputedStyle(document.querySelector<HTMLElement>(selector)!);
+      return { top: style.paddingTop, right: style.paddingRight, bottom: style.paddingBottom, left: style.paddingLeft };
+    };
+    return {
+      header: padding("header"),
+      main: padding("main"),
+      footer: padding("footer"),
+      actionDock: padding(".action-dock"),
+      notificationDock: padding("#notifications")
+    };
+  });
+
+  await expect.poll(async () => (await sectionPadding()).header.top).toBe("59px");
+  let padding = await sectionPadding();
+  expect(padding.header.bottom).toBe("12px");
+  expect(padding.header.right).toBe("28px");
+  expect(padding.header.left).toBe("28px");
+  expect(padding.main.top).toBe("12px");
+  expect(padding.main.bottom).toBe("12px");
+  expect(padding.main.right).toBe("28px");
+  expect(padding.main.left).toBe("28px");
+  expect(padding.footer.top).toBe("12px");
+  expect(padding.footer.bottom).toBe("12px");
+  expect(padding.footer.right).toBe("28px");
+  expect(padding.footer.left).toBe("28px");
+  expect(padding.actionDock.bottom).toBe("34px");
+
+  await page.locator(".snackbar").evaluate((bar: HTMLElement) => { bar.hidden = false; });
+  padding = await sectionPadding();
+  expect(padding.footer.bottom).toBe("12px");
+  expect(padding.actionDock.bottom).toBe("0px");
+  expect(padding.notificationDock.bottom).toBe("42px");
+  expect(padding.notificationDock.right).toBe("28px");
+  expect(padding.notificationDock.left).toBe("28px");
+});
+
 test("[REQ-GAME-023] summary and Quit keys keep native actions; Undo restores the match", async ({ page }) => {
   await mockBudokonDraw(page);
   await page.setViewportSize({ width: 1280, height: 720 });
