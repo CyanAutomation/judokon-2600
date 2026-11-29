@@ -1073,6 +1073,21 @@ footer {
   .choice-card,
   .score-pip { border-color: CanvasText; }
 
+  .score-pip,
+  .setup-progress-segment {
+    forced-color-adjust: none;
+    border: 1px solid CanvasText;
+    background: Canvas;
+  }
+
+  .score-pip.player.earned,
+  .score-pip.opponent.earned,
+  .setup-progress-segment.is-complete,
+  .setup-progress-segment.is-current {
+    border-color: Highlight;
+    background: Highlight;
+  }
+
   .control--primary,
   .control--choice.is-selected,
   .control--utility[aria-pressed="true"] {

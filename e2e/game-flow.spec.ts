@@ -270,6 +270,55 @@ test("[REQ-UI-023] touch targets stay large and the narrow match layout fits 320
   expect(mobileLayout.bodyWidth).toBeLessThanOrEqual(mobileLayout.viewportWidth);
 });
 
+test("[REQ-UI-024] forced-colors mode distinguishes earned and active states", async ({ page }) => {
+  await mockBudokonDraw(page);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/");
+  await page.getByText("Classic Battle", { exact: true }).click();
+  await page.locator("#continue-setup").click();
+  await page.emulateMedia({ forcedColors: "active" });
+
+  const progressColors = await page.evaluate(() => {
+    const color = (selector: string) => {
+      const segment = document.querySelector<HTMLElement>(selector)!;
+      const style = getComputedStyle(segment);
+      return { background: style.backgroundColor, border: style.borderColor, adjustment: style.forcedColorAdjust };
+    };
+    return {
+      empty: color(".setup-progress-segment:not(.is-complete):not(.is-current)"),
+      complete: color(".setup-progress-segment.is-complete"),
+      current: color(".setup-progress-segment.is-current")
+    };
+  });
+  expect(progressColors.complete.background).not.toBe(progressColors.empty.background);
+  expect(progressColors.current.background).not.toBe(progressColors.empty.background);
+  expect(progressColors.complete.border).not.toBe(progressColors.empty.border);
+  expect(progressColors.current.border).not.toBe(progressColors.empty.border);
+  expect(progressColors.empty.adjustment).toBe("none");
+
+  await page.getByText("Absolute", { exact: true }).click();
+  await page.locator("#continue-setup").click();
+  await page.getByText("Quick", { exact: true }).click();
+  await page.locator("#start").click();
+  await page.locator('[data-stat="power"]').click();
+  await expect(page.locator("#next")).toBeVisible();
+
+  const scoreColors = await page.evaluate(() => {
+    const earned = document.querySelector<HTMLElement>(".score-pip.earned")!;
+    const empty = document.querySelector<HTMLElement>(".score-pip:not(.earned)")!;
+    return {
+      earnedBackground: getComputedStyle(earned).backgroundColor,
+      emptyBackground: getComputedStyle(empty).backgroundColor,
+      earnedBorder: getComputedStyle(earned).borderColor,
+      emptyBorder: getComputedStyle(empty).borderColor,
+      adjustment: getComputedStyle(earned).forcedColorAdjust
+    };
+  });
+  expect(scoreColors.earnedBackground).not.toBe(scoreColors.emptyBackground);
+  expect(scoreColors.earnedBorder).not.toBe(scoreColors.emptyBorder);
+  expect(scoreColors.adjustment).toBe("none");
+});
+
 test("[REQ-GAME-023] summary and Quit keys keep native actions; Undo restores the match", async ({ page }) => {
   await mockBudokonDraw(page);
   await page.setViewportSize({ width: 1280, height: 720 });
