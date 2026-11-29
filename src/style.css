@@ -999,20 +999,7 @@ footer { border-top: var(--border); color: var(--color-muted); font-size: .88rem
   .intro[data-setup-step="division"] .intro-copy h1,
   .intro[data-setup-step="weight"] .intro-copy h1,
   .intro[data-setup-step="length"] .intro-copy h1 { font-size: 1.45rem; }
-  main.match-main { min-height: 0; padding-block-end: calc(5.5rem + env(safe-area-inset-bottom)); }
-  main.match-main--complete { padding-block-end: calc(6.25rem + env(safe-area-inset-bottom)); }
-  .action-row--mobile-sticky.game-actions {
-    position: fixed;
-    z-index: 15;
-    inset-inline: 0;
-    bottom: 0;
-    width: min(100%, var(--content-width));
-    margin: 0 auto;
-    padding: var(--space-2) calc(var(--space-3) + env(safe-area-inset-right)) calc(var(--space-2) + env(safe-area-inset-bottom)) calc(var(--space-3) + env(safe-area-inset-left));
-    border-top: var(--border);
-    background: var(--color-canvas);
-    box-shadow: 0 -.5rem 1rem rgb(3 7 3 / .72);
-  }
+  main.match-main { min-height: 0; }
 }
 
 @media (hover: none) and (pointer: coarse) {
@@ -1104,7 +1091,7 @@ body {
 .notice-duration select { min-height: 2.75rem; width: 100%; }
 .install-hint { grid-column: 1 / -1; max-width: 24rem; margin: 0; color: var(--color-muted); font-size: .85rem; }
 .tactical-issue { padding: var(--space-3); border: var(--border); color: var(--color-subtle); }
-.setup-action-dock {
+.action-dock {
   flex: 0 0 auto;
   max-height: 35%;
   overflow: auto;
@@ -1112,10 +1099,18 @@ body {
   padding-right: env(safe-area-inset-right);
   background: var(--color-canvas);
 }
-.setup-action-dock .setup-actions {
+.action-dock .setup-actions {
   position: static;
   margin: 0 auto;
   padding-bottom: var(--space-3);
+  box-shadow: none;
+}
+.action-dock .game-actions {
+  position: static;
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-3);
+  border-top: var(--border);
+  background: var(--color-canvas);
   box-shadow: none;
 }
 @keyframes snackbar-rise {
@@ -1124,7 +1119,7 @@ body {
 }
 @media (max-width: 560px) {
   .intro-main--sticky-action { padding-bottom: var(--space-3); }
-  body:has(.setup-action-dock):not(:has(.snackbar:not([hidden]))) .setup-action-dock {
+  body:has(.action-dock):not(:has(.snackbar:not([hidden]))) .action-dock {
     padding-bottom: env(safe-area-inset-bottom);
   }
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { renderApp } from "./render";
-import { layoutSetupActions } from "./layout";
-import { createMockGameState } from "../test/mocks";
+import { layoutMatchActions, layoutSetupActions } from "./layout";
+import { createMockGameState, createMockMatch } from "../test/mocks";
 import { shouldHandleKeyboardEvent } from "./keyboardGuards";
 
 describe('[REQ-UI-020] reserved notification layout', () => {
@@ -33,6 +33,22 @@ describe('[REQ-UI-020] reserved notification layout', () => {
     layoutSetupActions(root);
     expect(document.activeElement).toBe(button);
     root.remove();
+    vi.unstubAllGlobals();
+  });
+
+  it('reserves match actions in a mobile dock below the scrolling content', () => {
+    const root = document.createElement('div');
+    vi.stubGlobal('innerWidth', 390);
+    renderApp(root, createMockGameState({ match: createMockMatch({ phase: 'awaitingNext' }) }));
+
+    const action = root.querySelector('#next');
+    expect(root.querySelector('.match-action-dock')?.contains(action!)).toBe(true);
+    expect(root.querySelector('.app-scroll')?.contains(action!)).toBe(false);
+    vi.stubGlobal('innerWidth', 1440);
+    layoutMatchActions(root);
+    expect(root.querySelector('.app-scroll')?.contains(action!)).toBe(true);
+    expect(root.querySelector('.match-action-dock')).toBeNull();
+
     vi.unstubAllGlobals();
   });
 

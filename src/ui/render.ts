@@ -1,4 +1,4 @@
-import { layoutSetupActions } from "./layout";
+import { layoutMatchActions, layoutSetupActions } from "./layout";
 import type { GameState } from "../state";
 import { shortcutHint } from "./controls";
 import { footerUtilities, intro, seedDialog } from "./setup-templates";
@@ -77,4 +77,5 @@ export function renderApp(root: HTMLElement, state: GameState): void {
     if (settings) settings.open = true;
   }
   layoutSetupActions(root);
+  layoutMatchActions(root);
 }

@@ -84,6 +84,73 @@ test("[REQ-UI-003] round result keeps the comparison and next action in view on 
   expect(mobileScrollTop).toBe(0);
 });
 
+test("[REQ-UI-020] match actions stay clear of the mobile notification dock", async ({ page }) => {
+  await mockBudokonDraw(page);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/");
+  await startClassicAbsoluteMatch(page);
+  await page.locator('[data-stat="power"]').click();
+  await expect(page.locator("#next")).toBeVisible();
+
+  for (const { width, height } of [{ width: 360, height: 640 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => {
+      const host = document.querySelector<HTMLElement>("#notifications")!;
+      const bar = host.querySelector<HTMLElement>(".snackbar")!;
+      bar.hidden = false;
+      host.querySelector<HTMLElement>(".snackbar-message")!.textContent = "Match quit. Use Undo to resume.";
+      const undo = host.querySelector<HTMLButtonElement>("[data-action]")!;
+      undo.textContent = "Undo";
+      undo.hidden = false;
+    });
+
+    const snackbar = page.locator(".snackbar");
+    const undo = page.locator(".snackbar [data-action]");
+    const dismiss = page.locator(".snackbar [data-dismiss]");
+    const next = page.locator("#next");
+    const quit = page.locator("#quit");
+    await expect(snackbar).toContainText("Match quit. Use Undo to resume.");
+    await expect(undo).toBeVisible();
+    await expect(dismiss).toBeVisible();
+    await expect(next).toBeVisible();
+    await expect(quit).toBeVisible();
+    await expect(snackbar).toHaveCSS("transform", "none");
+
+    const bounds = await page.evaluate(() => {
+      const rect = (selector: string) => {
+        const { top, right, bottom, left } = document.querySelector<HTMLElement>(selector)!.getBoundingClientRect();
+        return { top, right, bottom, left };
+      };
+      return {
+        snackbar: rect(".snackbar"),
+        notificationDock: rect("#notifications"),
+        actionDock: rect(".match-action-dock"),
+        buttons: ["[data-action]", "[data-dismiss]"].map(selector => rect(`#notifications ${selector}`)),
+        matchActions: ["#next", "#quit"].map(selector => rect(selector)),
+        viewportHeight: window.innerHeight
+      };
+    });
+    for (const [index, button] of [...bounds.buttons, ...bounds.matchActions].entries()) {
+      expect(button.top).toBeGreaterThanOrEqual(0);
+      expect(button.bottom, `button ${index} at ${width}x${height}: ${JSON.stringify(bounds)}`).toBeLessThanOrEqual(height);
+      expect(button.right).toBeLessThanOrEqual(width);
+    }
+    for (const button of bounds.buttons) {
+      expect(button.top).toBeGreaterThanOrEqual(bounds.snackbar.top);
+      expect(button.bottom).toBeLessThanOrEqual(bounds.snackbar.bottom);
+    }
+    for (const button of bounds.matchActions) {
+      const overlapsSnackbar = button.left < bounds.snackbar.right && button.right > bounds.snackbar.left &&
+        button.top < bounds.snackbar.bottom && button.bottom > bounds.snackbar.top;
+      expect(overlapsSnackbar).toBe(false);
+    }
+    await undo.click({ trial: true });
+    await dismiss.click({ trial: true });
+    await next.click({ trial: true });
+    await quit.click({ trial: true });
+  }
+});
+
 test("[REQ-GAME-023] summary and Quit keys keep native actions; Undo restores the match", async ({ page }) => {
   await mockBudokonDraw(page);
   await page.setViewportSize({ width: 1280, height: 720 });

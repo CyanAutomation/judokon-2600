@@ -115,7 +115,7 @@ function matchActions(m: Match, state: GameState): string {
   const quitLabel = m.phase === "matchOver" ? "Change settings" : "Quit match";
   const soundEnabled = getSoundEnabled();
   const sound = utilityButton("sound-enabled", `Sound: ${soundEnabled ? "On" : "Off"}`, soundEnabled);
-  return actionRow("Match actions", `${action}${sound}${quietButton("quit", quitLabel, "Esc / Q")}`, `game-actions${m.phase === "matchOver" ? " game-actions--complete" : ""}`, true);
+  return `<span class="match-action-home" hidden></span>${actionRow("Match actions", `${action}${sound}${quietButton("quit", quitLabel, "Esc / Q")}`, `game-actions${m.phase === "matchOver" ? " game-actions--complete" : ""}`, true)}`;
 }
 
 function replayTools(state: GameState): string {

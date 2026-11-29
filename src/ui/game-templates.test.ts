@@ -310,9 +310,11 @@ it("[REQ-UI-003] shows the head-to-head payoff before the next action and defers
   const history = root.querySelector("details.match-history");
   const matchDetails = root.querySelector<HTMLDetailsElement>("details.match-details");
   const resultPanel = root.querySelector(".result-panel");
+  const actionHome = root.querySelector(".match-action-home");
   const actions = root.querySelector('[aria-label="Match actions"]');
 
-  expect(resultPanel?.nextElementSibling).toBe(actions);
+  expect(resultPanel?.nextElementSibling).toBe(actionHome);
+  expect(actionHome?.nextElementSibling).toBe(actions);
   expect(pair?.contains(player ?? null)).toBe(true);
   expect(pair?.contains(opponent ?? null)).toBe(true);
   expect(actions!.compareDocumentPosition(matchDetails!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
