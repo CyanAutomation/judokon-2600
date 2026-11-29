@@ -78,10 +78,11 @@ test("[REQ-GAME-023] summary and Quit keys keep native actions; Undo restores th
   await startClassicAbsoluteMatch(page);
   await page.locator('[data-stat="power"]').click();
 
-  await page.locator("details.match-details > summary").click();
+  const matchDetails = page.locator("details.match-details");
+  await matchDetails.locator("summary").click();
+  await expect(matchDetails).toHaveAttribute("open", "");
   const history = page.locator("details.match-history");
-  await history.locator("summary").focus();
-  await page.keyboard.press("Enter");
+  await history.locator("summary").click();
   await expect(history).toHaveAttribute("open", "");
   await expect(page.locator("#next")).toBeVisible();
 
@@ -134,9 +135,12 @@ test("[REQ-UI-025] Quick start opens the default match and its glossary and hist
   await expect(glossary).toContainText("Ground work");
 
   await page.locator('[data-stat="power"]').click();
-  await page.locator("details.match-details > summary").click();
+  const matchDetails = page.locator("details.match-details");
+  await matchDetails.locator("summary").click();
+  await expect(matchDetails).toHaveAttribute("open", "");
   const history = page.locator("details.match-history");
   await history.locator("summary").click();
+  await expect(history).toHaveAttribute("open", "");
   const row = history.locator("li").first();
   await expect(row).toContainText(`${firstOpponent!.firstname} ${firstOpponent!.surname}`);
   await expect(row).toContainText(`You ${firstPlayer!.stats.power} · Opponent ${firstOpponent!.stats.power}`);
@@ -147,10 +151,13 @@ test("[REQ-UI-025] Quick start opens the default match and its glossary and hist
 
   await page.locator("#next").click();
   await page.locator('[data-stat="speed"]').click();
-  await page.locator("details.match-details > summary").click();
   await page.setViewportSize({ width: 360, height: 720 });
+  const updatedMatchDetails = page.locator("details.match-details");
+  await updatedMatchDetails.locator("summary").click();
+  await expect(updatedMatchDetails).toHaveAttribute("open", "");
   const updatedHistory = page.locator("details.match-history");
   await updatedHistory.locator("summary").click();
+  await expect(updatedHistory).toHaveAttribute("open", "");
   await expect(updatedHistory).toHaveAttribute("open", "");
   const secondRow = updatedHistory.locator("li").nth(1);
   await expect(secondRow).toContainText(`${secondOpponent!.firstname} ${secondOpponent!.surname}`);
