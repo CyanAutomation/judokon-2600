@@ -42,6 +42,18 @@ function fitViewport(): void {
 }
 window.addEventListener("resize", fitViewport);
 window.visualViewport?.addEventListener("resize", fitViewport);
+if (typeof window.matchMedia === "function") {
+  const desktopMatchLayout = window.matchMedia("(min-width: 701px)");
+  const syncMatchDetails = (matches: boolean): void => {
+    const details = root.querySelector<HTMLDetailsElement>(".match-details");
+    if (details) details.open = matches;
+  };
+  if (typeof desktopMatchLayout.addEventListener === "function") {
+    desktopMatchLayout.addEventListener("change", event => syncMatchDetails(event.matches));
+  } else {
+    desktopMatchLayout.addListener(event => syncMatchDetails(event.matches));
+  }
+}
 fitViewport();
 const client = createBudokonClient();
 

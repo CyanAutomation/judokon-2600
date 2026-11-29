@@ -585,6 +585,16 @@ summary:focus-visible,
 .stat-glossary dt { color: var(--color-text); font-weight: 700; }
 .stat-glossary dd { margin: 0; color: var(--color-subtle); }
 
+@media (min-width: 701px) {
+  .battle-layout { grid-template-columns: minmax(0, 1fr); }
+  .battle-primary,
+  .battle-layout > .match-details,
+  .battle-layout > .match-history,
+  .battle-layout > .champion-progress { grid-column: 1 / -1; }
+  .game-actions { justify-content: flex-start; }
+  .game-actions > button { flex: 0 1 auto; min-width: 11rem; }
+}
+
 .selected-stat {
   display: flex;
   align-items: center;

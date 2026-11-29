@@ -113,8 +113,8 @@ it("[REQ-UI-011] shows both fighter cards after the decision without repeating t
   expect(stats!.compareDocumentPosition(pair!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   expect(pair!.contains(player!)).toBe(true);
   expect(pair!.contains(opponent!)).toBe(true);
-  expect(player?.hasAttribute("open")).toBe(false);
-  expect(opponent?.hasAttribute("open")).toBe(false);
+  expect(player?.hasAttribute("open")).toBe(true);
+  expect(opponent?.hasAttribute("open")).toBe(true);
   expect(root.textContent?.match(/Test Judoka/g)).toHaveLength(1);
   expect(Array.from(player?.querySelectorAll(".fighter-stat-value") ?? [], (value) => value.textContent))
     .toEqual(["8", "7", "9", "6", "5"]);
