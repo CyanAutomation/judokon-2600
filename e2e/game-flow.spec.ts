@@ -79,7 +79,7 @@ test("[REQ-GAME-023] summary and Quit keys keep native actions; Undo restores th
   await page.locator('[data-stat="power"]').click();
 
   const matchDetails = page.locator("details.match-details");
-  await matchDetails.locator("summary").click();
+  await matchDetails.locator(":scope > summary").click();
   await expect(matchDetails).toHaveAttribute("open", "");
   const history = page.locator("details.match-history");
   await history.locator("summary").click();
@@ -136,7 +136,7 @@ test("[REQ-UI-025] Quick start opens the default match and its glossary and hist
 
   await page.locator('[data-stat="power"]').click();
   const matchDetails = page.locator("details.match-details");
-  await matchDetails.locator("summary").click();
+  await matchDetails.locator(":scope > summary").click();
   await expect(matchDetails).toHaveAttribute("open", "");
   const history = page.locator("details.match-history");
   await history.locator("summary").click();
@@ -153,7 +153,7 @@ test("[REQ-UI-025] Quick start opens the default match and its glossary and hist
   await page.locator('[data-stat="speed"]').click();
   await page.setViewportSize({ width: 360, height: 720 });
   const updatedMatchDetails = page.locator("details.match-details");
-  await updatedMatchDetails.locator("summary").click();
+  await updatedMatchDetails.locator(":scope > summary").click();
   await expect(updatedMatchDetails).toHaveAttribute("open", "");
   const updatedHistory = page.locator("details.match-history");
   await updatedHistory.locator("summary").click();
