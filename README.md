@@ -30,7 +30,7 @@ Setup unfolds in four steps. **Quick start** uses the selected setup immediately
 - Choose a match length: **Quick** (first-to-3), **Medium** (first-to-5), or **Long** (first-to-10).
 - Start the match. With no saved preferences, setup defaults to Classic, Absolute, Random weight class, and Quick (first-to-3).
 
-A selected stat is compared with the opponent's hidden value; the higher value earns a point. A match ends when a side reaches its target or after 25 rounds. Choose a setup option, then use **Continue** to confirm the mode and division; selecting a match length updates the target, and **Start match** begins the draw. On phones, match actions stay in a bottom row and supporting judoka and round details are collapsed until needed.
+A selected stat is compared with the opponent's hidden value; the higher value earns a point. A match ends when a side reaches its target or after 25 rounds. Choose a setup option, then use **Continue** to confirm the mode and division; selecting a match length updates the target, and **Start match** begins the draw. On phones, match actions stay in a bottom row and supporting judoka and round details are collapsed until needed. On desktop, the match decision uses the full content width and judoka details are expanded by default.
 
 ### Keyboard controls
 

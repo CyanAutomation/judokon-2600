@@ -13,6 +13,7 @@ async function startClassicAbsoluteMatch(page: Page, length: "Quick" | "Long" = 
 test("[REQ-UI-022] player can reach stat choices that fit at mobile and desktop widths", async ({ page }) => {
   await mockBudokonDraw(page);
 
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/");
   await expect(page.getByRole("group", { name: "Choose game mode" })).toBeVisible();
 
@@ -21,8 +22,20 @@ test("[REQ-UI-022] player can reach stat choices that fit at mobile and desktop 
   await expect(page.getByRole("heading", { name: "Choose a stat" })).toBeVisible();
   await expect(page.locator('[data-stat="power"]')).toBeVisible();
 
+  const layout = page.locator(".battle-layout");
+  const primary = page.locator(".battle-primary");
+  const desktopLayoutWidth = await layout.evaluate(element => element.getBoundingClientRect().width);
+  const desktopPrimaryWidth = await primary.evaluate(element => element.getBoundingClientRect().width);
+  expect(desktopPrimaryWidth).toBeGreaterThan(desktopLayoutWidth * .95);
+  await expect(page.locator("details.match-details")).toHaveAttribute("open", "");
+  const desktopCardTops = await page.locator(".stats .option-card").evaluateAll(buttons =>
+    buttons.map(button => Math.round(button.getBoundingClientRect().top))
+  );
+  expect(new Set(desktopCardTops).size).toBe(1);
+
   for (const width of [360, 560, 700, 900, 980, 1280, 1600]) {
     await page.setViewportSize({ width, height: 720 });
+    await expect(page.locator("details.match-details")).toHaveJSProperty("open", width > 700);
     const overflowingChoices = await page.locator(".stats .option-card").evaluateAll((buttons) =>
       buttons
         .filter((button) => button.scrollWidth > button.clientWidth + 1)

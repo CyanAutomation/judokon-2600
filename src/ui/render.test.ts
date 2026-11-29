@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createMockGameState, createMockMatch, createMockMatchResult } from "../test/mocks";
 import { renderApp } from "./render";
 
@@ -86,6 +86,24 @@ describe("renderApp", () => {
 
     expect(root.querySelector("#game-title")?.tagName).toBe("H1");
     expect(root.querySelector("#game-title")?.textContent).toBe("Round 4 match");
+  });
+
+  it("opens judoka details by default on desktop and preserves the player's choice on rerender", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    try {
+      const root = document.createElement("div");
+      const state = createMockGameState({ match: createMockMatch() });
+
+      renderApp(root, state);
+      const details = root.querySelector<HTMLDetailsElement>("details.match-details");
+      expect(details?.open).toBe(true);
+
+      details!.open = false;
+      renderApp(root, state);
+      expect(root.querySelector<HTMLDetailsElement>("details.match-details")?.open).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("[REQ-AUDIO-016] keeps the sound toggle available during an active match", () => {

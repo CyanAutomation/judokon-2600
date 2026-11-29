@@ -48,6 +48,7 @@ function generateSettings(state: GameState): string {
 
 export function renderApp(root: HTMLElement, state: GameState): void {
   const settingsOpen = root.querySelector<HTMLDetailsElement>(".footer-settings")?.open;
+  const matchDetailsOpen = root.querySelector<HTMLDetailsElement>(".match-details")?.open;
   const helpers = createHelpers(state);
   const hint = generateHint(state);
   const stickySetupAction = !state.match && (state.setupStep === "weight" || state.setupStep === "length");
@@ -67,6 +68,10 @@ export function renderApp(root: HTMLElement, state: GameState): void {
     : mainClass;
   root.innerHTML = `<div class="app-scroll"><header><div class="brand">JU-DO-KON! <span aria-hidden="true">·</span> CIRCUIT 2600</div><p>${headerContext(state, helpers)}</p></header><main id="game" tabindex="-1" class="${activeMainClass}">${content}</main>${footer}${dialog}</div>`;
   if (state.match) mountDojoNotesA2uiIn(root, tacticalNotes(state.match, state));
+  const matchDetails = root.querySelector<HTMLDetailsElement>(".match-details");
+  if (matchDetails) {
+    matchDetails.open = matchDetailsOpen ?? window.matchMedia?.("(min-width: 701px)").matches ?? false;
+  }
   if (settingsOpen) {
     const settings = root.querySelector<HTMLDetailsElement>(".footer-settings");
     if (settings) settings.open = true;
