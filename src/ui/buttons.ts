@@ -9,7 +9,6 @@ import { escapeHtml } from "./utils/escapeHtml";
 export type ActionGroupOptions = {
   label?: string;
   className?: string;
-  mobileSticky?: boolean;
 };
 
 export type ActionButtonVariant = "primary" | "quiet";
@@ -27,12 +26,11 @@ export function actionButton(
   return `<button type="button" class="${classes}" id="${escapeHtml(id)}" ${disabled ? "disabled" : ""}><span>${escapeHtml(label)}</span>${hint}</button>`;
 }
 
-/** Shared wrapper for related actions, with an optional sticky mobile layout. */
+/** Shared wrapper for related actions. */
 export function actionGroup(content: string, options: ActionGroupOptions = {}): string {
   const classes = [
     "action-group",
     ...(options.className ? [options.className] : []),
-    ...(options.mobileSticky ? ["action-group--mobile-sticky"] : []),
   ]
     .map(escapeHtml)
     .join(" ");

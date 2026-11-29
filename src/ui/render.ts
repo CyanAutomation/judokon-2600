@@ -51,8 +51,7 @@ export function renderApp(root: HTMLElement, state: GameState): void {
   const matchDetailsOpen = root.querySelector<HTMLDetailsElement>(".match-details")?.open;
   const helpers = createHelpers(state);
   const hint = generateHint(state);
-  const stickySetupAction = !state.match && (state.setupStep === "weight" || state.setupStep === "length");
-  const mainClass = !state.match ? `intro-main${stickySetupAction ? " intro-main--sticky-action" : ""}` : "";
+  const mainClass = !state.match ? "intro-main" : "";
   const quietMatchStatus = Boolean(state.match && !state.busy && !state.errorMessage && (state.match.phase === "selecting" || state.result));
   const content = !state.match
     ? intro(state)

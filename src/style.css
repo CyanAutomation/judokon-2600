@@ -31,7 +31,7 @@
   --color-rare: #9bc9ff;
   --color-epic: #e3a8ff;
   --color-focus: #ffffff;
-  --color-backdrop: rgb(3 7 3 / .78);
+  --color-backdrop: color-mix(in srgb, var(--color-console) 78%, transparent);
   --color-shadow: #0b180a;
   --color-glow: #173017;
 
@@ -57,6 +57,10 @@ body {
   min-width: 320px;
   margin: 0;
   line-height: 1.5;
+  height: var(--viewport-height, 100dvh);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 header,
@@ -111,7 +115,7 @@ code,
 h1 { font-size: 1.25rem; }
 h2 { font-size: 1.35rem; }
 
-main { min-height: 70vh; }
+main { min-height: 70dvh; }
 
 #status {
   min-height: 2.7rem;
@@ -123,7 +127,7 @@ main { min-height: 70vh; }
 .intro-main {
   display: grid;
   align-items: center;
-  min-height: calc(100vh - 13rem);
+  min-height: calc(100dvh - 13rem);
 }
 
 button,
@@ -243,7 +247,6 @@ summary:focus-visible,
   line-height: .98;
   letter-spacing: -.025em;
   text-transform: uppercase;
-  text-shadow: none;
 }
 
 .intro-lede {
@@ -286,7 +289,6 @@ summary:focus-visible,
   font-size: clamp(1.75rem, 3vw, 2.5rem);
   line-height: 1.05;
   letter-spacing: -.04em;
-  text-shadow: none;
 }
 
 .eyebrow {
@@ -506,7 +508,7 @@ summary:focus-visible,
 .fighter-facts dt { font-size: .875rem; }
 .fighter-facts dd { margin-top: 0; overflow-wrap: anywhere; font-size: .88rem; }
 .fighter-stat-list { display: grid; gap: 0; margin: var(--space-2) 0 0; padding: 0; list-style: none; }
-.fighter-stat-list li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-width: 0; padding: .22rem 0; border-bottom: 1px solid rgb(65 120 65 / .45); font-size: .875rem; }
+.fighter-stat-list li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-width: 0; padding: .22rem 0; border-bottom: 1px solid color-mix(in srgb, var(--color-border) 45%, transparent); font-size: .875rem; }
 .fighter-stat-list li.is-selected { color: var(--color-draw); font-weight: 700; }
 .fighter-stat-list li.outcome-player { color: var(--color-win); }
 .fighter-stat-list li.outcome-opponent { color: var(--color-loss-soft); }
@@ -542,7 +544,7 @@ summary:focus-visible,
 
 .battle-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(17rem, .85fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: var(--space-4);
   max-width: var(--content-width);
@@ -555,9 +557,10 @@ summary:focus-visible,
   gap: var(--space-3);
   min-width: 0;
 }
-.battle-layout > .match-details { grid-column: 2; min-width: 0; }
+.battle-layout > .match-details,
 .battle-layout > .match-history,
 .battle-layout > .champion-progress { grid-column: 1 / -1; }
+.battle-layout > .match-details { min-width: 0; }
 .battle-primary > .scoreboard,
 .battle-primary > .result-panel,
 .battle-primary > .round-decision,
@@ -568,20 +571,8 @@ summary:focus-visible,
 .battle-primary > .match-breakdown { margin: 0; }
 .battle-primary > .scoreboard { width: 100%; }
 
-.battle-layout > .fighter-card.player { grid-column: 1; }
-.battle-layout > .fighter-card.opponent { grid-column: 2; }
-.battle-layout > .head-to-head { grid-column: 1 / -1; min-width: 0; }
+.head-to-head { min-width: 0; }
 .fighter-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
-.battle-layout > .round-decision,
-.battle-layout > .head-to-head,
-.battle-layout > .result-panel,
-.battle-layout > .match-takeaway,
-.battle-layout > .replay-details,
-.battle-layout > .match-breakdown,
-.battle-layout > .match-history,
-.battle-layout > .champion-progress,
-.battle-layout > .commitment,
-.battle-layout > .game-actions { grid-column: 1 / -1; }
 
 .round-decision { min-width: 0; }
 .decision-heading { margin-bottom: var(--space-2); color: var(--color-accent); }
@@ -591,7 +582,7 @@ summary:focus-visible,
 .choice-label { min-width: 0; overflow-wrap: anywhere; font-size: clamp(.72rem, 1vw, .82rem); line-height: 1.2; }
 .choice-value { flex: 0 0 auto; margin: 0; }
 .choice-meta { display: flex; align-items: center; justify-content: space-between; gap: var(--space-1); min-height: 1rem; }
-.choice-marker { min-width: 0; overflow-wrap: anywhere; font-size: .875rem !important; line-height: 1.1; }
+.stats .option-card .choice-meta .choice-marker { min-width: 0; overflow-wrap: anywhere; font-size: .875rem; line-height: 1.1; }
 .choice-meta .shortcut-hint { flex: 0 0 auto; }
 .stats .option-card.is-strongest:not(.is-selected) { background: var(--color-control-active); }
 
@@ -617,38 +608,13 @@ summary:focus-visible,
 
 @media (min-width: 701px) {
   /* The primary match flow owns the scoreboard and choices, so give it the full desktop row. */
-  .battle-layout { grid-template-columns: minmax(0, 1fr); }
-  .battle-primary,
-  .battle-layout > .match-details,
-  .battle-layout > .match-history,
-  .battle-layout > .champion-progress { grid-column: 1 / -1; }
   .game-actions { justify-content: flex-start; }
   .game-actions > button { flex: 0 1 auto; min-width: 11rem; }
 }
 
-.selected-stat {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: var(--space-3);
-  padding: .45rem .55rem;
-  border: 1px solid var(--color-draw);
-  background: var(--color-draw-surface);
-  color: var(--color-draw);
-}
-
-.selected-stat strong { font-family: var(--font-mono); font-size: 1.25rem; }
-.selected-stat.outcome-player { border-color: var(--color-win); }
-.fighter-card.player .selected-stat.outcome-player,
-.fighter-card.opponent .selected-stat.outcome-opponent { background: var(--color-control-active); color: var(--color-text); }
-.fighter-card.player .selected-stat.outcome-opponent,
-.fighter-card.opponent .selected-stat.outcome-player { border-color: var(--color-loss); background: var(--color-loss-surface); color: var(--color-loss-soft); }
-.selected-stat.outcome-draw { border-color: var(--color-draw); }
-
 .result-panel,
 .match-summary,
-.tactical-insight,
-.match-rules {
+.tactical-insight {
   margin-block: var(--space-4);
   padding: var(--space-4);
 }
@@ -698,9 +664,6 @@ summary:focus-visible,
 .ui-divider--horizontal { width: 100%; margin: 0; border: 0; border-top: var(--border); }
 .ui-divider--vertical { align-self: stretch; width: 1px; min-height: 1rem; background: var(--color-border); }
 .champion-progress-panel { margin: 0; border-color: var(--color-accent); background: var(--color-surface-raised); }
-.match-rules { color: var(--color-subtle); font-size: .88rem; }
-.match-rules strong { color: var(--color-accent); letter-spacing: .04em; text-transform: uppercase; }
-
 .reference-disclosure,
 .match-breakdown { min-width: 0; }
 .reference-disclosure > summary,
@@ -803,8 +766,6 @@ summary:focus-visible,
   min-width: 0;
   overflow: visible;
 }
-.footer-match-settings { margin-left: auto; }
-
 .footer-hint {
   display: inline-flex;
   flex: 0 0 auto;
@@ -919,22 +880,7 @@ footer {
 }
 
 @media (max-width: 700px) {
-  .battle-layout { grid-template-columns: minmax(0, 1fr); }
   .battle-primary { grid-column: 1 / -1; gap: var(--space-2); }
-  .battle-layout > .match-details { grid-column: 1 / -1; }
-  .battle-layout > .fighter-card.player,
-  .battle-layout > .fighter-card.opponent,
-  .battle-layout > .head-to-head,
-  .battle-layout > .round-decision,
-  .battle-layout > .result-panel,
-  .battle-layout > .match-summary,
-  .battle-layout > .tactical-insight,
-  .battle-layout > .match-breakdown,
-  .battle-layout > .post-match-summary,
-  .battle-layout > .match-history,
-  .battle-layout > .champion-progress,
-  .battle-layout > .commitment,
-  .battle-layout > .game-actions { grid-column: 1 / -1; }
   .intro-main { min-height: 0; align-items: start; }
   .intro { grid-template-columns: 1fr; gap: var(--space-4); }
   .intro-copy { text-align: center; }
@@ -1024,22 +970,6 @@ footer {
   .setup-progress { grid-template-columns: 1fr minmax(4rem, .7fr); }
   .footer-hint { padding: .4rem .5rem; }
   .dialog-actions > button { width: 100%; }
-  .intro-main--sticky-action { min-height: auto; padding-bottom: 7rem; }
-  .action-group--mobile-sticky {
-    position: fixed;
-    z-index: 15;
-    inset-inline: 0;
-    bottom: 0;
-    width: min(100%, var(--content-width));
-    margin: 0 auto;
-    padding: var(--space-3);
-    padding-right: calc(var(--space-3) + var(--safe-area-right));
-    padding-left: calc(var(--space-3) + var(--safe-area-left));
-    padding-bottom: calc(var(--space-3) + var(--safe-area-bottom));
-    border-top: var(--border);
-    background: var(--color-canvas);
-    box-shadow: 0 -0.75rem 1.25rem rgb(3 7 3 / .7);
-  }
   .intro[data-setup-step="division"] .intro-copy h1,
   .intro[data-setup-step="weight"] .intro-copy h1,
   .intro[data-setup-step="length"] .intro-copy h1 { font-size: 1.45rem; }
@@ -1065,6 +995,7 @@ footer {
     animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
   }
+  .snackbar { animation: none; }
 }
 
 @media (forced-colors: active) {
@@ -1104,12 +1035,6 @@ footer {
 }
 
 /* Notifications reserve space below the application, never over its controls. */
-body {
-  height: var(--viewport-height, 100dvh);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
 #app {
   display: flex;
   flex: 1 1 0;
@@ -1181,7 +1106,6 @@ body {
   to { transform: translateY(0); opacity: 1; }
 }
 @media (max-width: 560px) {
-  .intro-main--sticky-action { padding-bottom: var(--space-3); }
   body:has(.action-dock):not(:has(.snackbar:not([hidden]))) .action-dock {
     padding-bottom: var(--safe-area-bottom);
   }
@@ -1200,8 +1124,5 @@ body:has(.snackbar:not([hidden])) #app .app-scroll > footer {
   .snackbar { padding: var(--space-1) var(--space-2); gap: var(--space-1); }
   .snackbar-message { font-size: .85rem; }
   .notification-dock:has(.snackbar:not([hidden])) { padding-top: var(--space-1); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .snackbar { animation: none; }
 }
 .footer-utilities .notice-duration { grid-column: 1 / -1; }

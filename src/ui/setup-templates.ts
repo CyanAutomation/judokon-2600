@@ -90,7 +90,7 @@ function setupContext(...summaries: string[]): string {
 }
 
 function setupAction(content: string): string {
-  return `<span class="setup-action-home" hidden></span>${actionGroup(content, { label: "Setup actions", className: "setup-actions", mobileSticky: true })}`;
+  return `<span class="setup-action-home" hidden></span>${actionGroup(content, { label: "Setup actions", className: "setup-actions" })}`;
 }
 
 function setupProgress(state: GameState, step: NonNullable<GameState["setupStep"]>): string {
