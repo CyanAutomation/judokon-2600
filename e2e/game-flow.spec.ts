@@ -45,6 +45,32 @@ test("[REQ-UI-022] player can reach stat choices that fit at mobile and desktop 
   }
 });
 
+test("[REQ-UI-025] component grids respond to their available width", async ({ page }) => {
+  await mockBudokonDraw(page);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/");
+  await startClassicAbsoluteMatch(page);
+  await page.locator(".match-details").evaluate((details: HTMLDetailsElement) => { details.open = true; });
+
+  for (const [width, expectedStatsColumns, expectedScoreColumns, expectedFighterColumns] of [
+    [560, 4, 2, 1],
+    [700, 5, 3, 2],
+  ]) {
+    await page.setViewportSize({ width, height: 720 });
+    const columns = await page.evaluate(() => {
+      const countColumns = (selector: string) => getComputedStyle(document.querySelector(selector)!).gridTemplateColumns.trim().split(/\s+/).length;
+      return {
+        stats: countColumns(".stats"),
+        scoreboard: countColumns(".scoreboard"),
+        fighters: countColumns(".fighter-pair"),
+      };
+    });
+    expect(columns.stats, `stat choice columns at ${width}px`).toBe(expectedStatsColumns);
+    expect(columns.scoreboard, `scoreboard columns at ${width}px`).toBe(expectedScoreColumns);
+    expect(columns.fighters, `fighter card columns at ${width}px`).toBe(expectedFighterColumns);
+  }
+});
+
 test("[REQ-UI-003] round result keeps the comparison and next action in view on desktop and mobile", async ({ page }) => {
   await mockBudokonDraw(page);
   await page.setViewportSize({ width: 1280, height: 720 });
