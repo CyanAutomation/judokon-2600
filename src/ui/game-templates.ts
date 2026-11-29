@@ -132,7 +132,7 @@ function decisionArea(m: Match, state: GameState): string {
 function fighterPair(m: Match, state: GameState, helpers: Helpers): string {
   const revealOpponent = Boolean(state.pendingStat || state.result);
   const selectedStat = state.result?.stat ?? (state.pendingStat as StatKey | null);
-  const open = !state.result;
+  const open = true;
   return `<section class="head-to-head" aria-label="Head-to-head"><div class="fighter-pair">${fighterCard({ judoka: m.player, side: "player", helpers, result: state.result, selectedStat, revealStats: true, open })}${fighterCard({ judoka: m.opponent, side: "opponent", helpers, result: state.result, selectedStat, revealStats: revealOpponent, open })}</div></section>`;
 }
 

@@ -586,6 +586,7 @@ summary:focus-visible,
 .stat-glossary dd { margin: 0; color: var(--color-subtle); }
 
 @media (min-width: 701px) {
+  /* The primary match flow owns the scoreboard and choices, so give it the full desktop row. */
   .battle-layout { grid-template-columns: minmax(0, 1fr); }
   .battle-primary,
   .battle-layout > .match-details,
