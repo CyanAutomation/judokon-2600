@@ -247,10 +247,15 @@ test("[REQ-UI-023] touch targets stay large and the narrow match layout fits 320
   await page.goto("/");
   await page.getByText("Classic Battle", { exact: true }).click();
   await page.locator("#continue-setup").click();
+  await page.locator(".footer-settings").evaluate((details: HTMLDetailsElement) => { details.open = true; });
   await page.setViewportSize({ width: 320, height: 640 });
 
+  const notificationDuration = page.locator("#notice-duration");
+  const notificationDurationHasTouchTarget = await notificationDuration.evaluate(element => element.classList.contains("touch-target"));
+  const notificationDurationHeight = await notificationDuration.evaluate(element => element.getBoundingClientRect().height);
   const setupEditHeight = await page.locator(".setup-change").evaluate(element => element.getBoundingClientRect().height);
   const footerHintHeight = await page.locator(".footer-hint").evaluate(element => element.getBoundingClientRect().height);
+  await page.locator(".footer-settings").evaluate((details: HTMLDetailsElement) => { details.open = false; });
 
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.getByText("Absolute", { exact: true }).click();
@@ -284,6 +289,8 @@ test("[REQ-UI-023] touch targets stay large and the narrow match layout fits 320
     };
   });
 
+  expect(notificationDurationHasTouchTarget).toBe(true);
+  expect(notificationDurationHeight).toBeGreaterThanOrEqual(44);
   expect(setupEditHeight).toBeGreaterThanOrEqual(44);
   expect(footerHintHeight).toBeGreaterThanOrEqual(44);
   expect(mobileLayout.utilityHeight).toBeGreaterThanOrEqual(44);
