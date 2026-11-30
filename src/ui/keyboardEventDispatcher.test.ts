@@ -4,7 +4,6 @@ import { handleGlobalKeyboardEvent, type GlobalKeyboardActions } from "./keyboar
 
 function actions(): GlobalKeyboardActions {
   return {
-    closeSeedModal: vi.fn(),
     keyboardTick: vi.fn(),
     handleIntro: vi.fn(),
     handleMatch: vi.fn()
@@ -12,16 +11,16 @@ function actions(): GlobalKeyboardActions {
 }
 
 describe("handleGlobalKeyboardEvent", () => {
-  it("closes the seed modal on Escape before general keyboard handling", () => {
+  it("leaves modal keys to the native dialog without dispatching game shortcuts", () => {
     const event = createKeyboardEvent("Escape", { cancelable: true });
     const handlers = actions();
 
     handleGlobalKeyboardEvent(event, createMockGameState({ seedModalOpen: true }), handlers);
 
-    expect(event.defaultPrevented).toBe(true);
-    expect(handlers.closeSeedModal).toHaveBeenCalledOnce();
+    expect(event.defaultPrevented).toBe(false);
     expect(handlers.keyboardTick).not.toHaveBeenCalled();
     expect(handlers.handleIntro).not.toHaveBeenCalled();
+    expect(handlers.handleMatch).not.toHaveBeenCalled();
   });
 
   it("leaves editable input events to the browser", () => {

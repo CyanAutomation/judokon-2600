@@ -9,6 +9,7 @@ import { type GameState } from "../state";
 import { createHelpers, lengths, weights, type Helpers } from "./helpers";
 import { getSoundEnabled } from "./helpers/soundStorage";
 import { escapeHtml as esc } from "./utils/escapeHtml";
+import { modalDialogComponent, setupFieldsetComponent } from "./components/markup";
 import { getNoticeDuration } from "./noticePreferences";
 import { status } from "./helpers/status";
 import { pointRule, tieRule } from "./constants";
@@ -26,7 +27,12 @@ export function footerUtilities(state: GameState): string {
 
 export function seedDialog(state: GameState): string {
   const dialog = state.seedModalOpen
-    ? `<div class="modal-backdrop"><section class="panel seed-dialog" role="dialog" aria-modal="true" aria-labelledby="seed-dialog-title"><p class="eyebrow">Replay setup</p><h2 id="seed-dialog-title">Set a replay seed</h2><p>Use the same seed to replay the same matchups, as long as the Budokon judoka catalogue has not changed.</p><label for="replay-seed">Replay seed<input id="replay-seed" value="${esc(state.seedDraft ?? state.replaySeed)}" placeholder="Leave blank for a fresh matchup" autocomplete="off" spellcheck="false" /></label>${actionGroup(`${quietButton("cancel-seed", "Cancel", "Esc")}${primaryButton("save-seed", "Use seed", "Enter")}`, { label: "Replay seed actions", className: "dialog-actions" })}</section></div>`
+    ? modalDialogComponent({
+      id: "seed-dialog",
+      labelledBy: "seed-dialog-title",
+      className: "panel seed-dialog",
+      content: `<p class="eyebrow">Replay setup</p><h1 id="seed-dialog-title">Set a replay seed</h1><p>Use the same seed to replay the same matchups, as long as the Budokon judoka catalogue has not changed.</p><form method="dialog" class="seed-dialog-form"><label for="replay-seed">Replay seed<input id="replay-seed" value="${esc(state.seedDraft ?? state.replaySeed)}" placeholder="Leave blank for a fresh matchup" autocomplete="off" spellcheck="false" autofocus /></label>${actionGroup(`${quietButton("cancel-seed", "Cancel", "Esc")}${primaryButton("save-seed", "Use seed", "Enter", false, { type: "submit", value: "save" })}`, { label: "Replay seed actions", className: "dialog-actions" })}</form>`
+    })
     : "";
   return dialog;
 }
@@ -112,20 +118,20 @@ function setupPanel(state: GameState, helpers: Helpers): string {
     const hint = state.mode === "champion"
       ? "Keep your judoka and face a rotating line-up of opponents."
       : "Meet a fresh opponent every round.";
-    return `${setupProgress(state, step)}<fieldset class="setup-group setup-stage"><legend>Choose game mode</legend>${terminalMenu(modeChoices(state, cursor))}<small>${hint}</small></fieldset>${setupAction(`${quietButton("quick-start", "Quick start")}${primaryButton("continue-setup", "Continue", "Enter")}`)}`;
+    return `${setupProgress(state, step)}${setupFieldsetComponent("Choose game mode", `${terminalMenu(modeChoices(state, cursor))}<small>${hint}</small>`)}${setupAction(`${quietButton("quick-start", "Quick start")}${primaryButton("continue-setup", "Continue", "Enter")}`)}`;
   }
   if (step === "division") {
-    return `${setupContext(setupSummary("Game mode", helpers.modeLabel(), "mode"))}${setupProgress(state, step)}<fieldset class="setup-group setup-stage"><legend>Choose division</legend>${terminalMenu(divisionChoices(state, cursor))}</fieldset>${setupAction(primaryButton("continue-setup", "Continue", "Enter"))}`;
+    return `${setupContext(setupSummary("Game mode", helpers.modeLabel(), "mode"))}${setupProgress(state, step)}${setupFieldsetComponent("Choose division", terminalMenu(divisionChoices(state, cursor)))}${setupAction(primaryButton("continue-setup", "Continue", "Enter"))}`;
   }
   if (step === "weight") {
     const options = [
       `<option value="random" ${state.weight === "random" ? "selected" : ""}>Random weight class</option>`,
       ...weights.map((weight) => `<option value="${weight}" ${state.weight === weight ? "selected" : ""}>${weight} kg</option>`)
     ].join("");
-    return `${setupContext(setupSummary("Game mode", helpers.modeLabel(), "mode"), setupSummary("Division", "Weight class", "division"))}${setupProgress(state, step)}<fieldset class="setup-group setup-stage"><legend>Choose weight class</legend><label class="weight-picker" for="weight-class"><span>Match by weight class</span><select id="weight-class">${options}</select></label>${setupAction(primaryButton("confirm-weight", "Continue", "Enter"))}</fieldset>`;
+    return `${setupContext(setupSummary("Game mode", helpers.modeLabel(), "mode"), setupSummary("Division", "Weight class", "division"))}${setupProgress(state, step)}${setupFieldsetComponent("Choose weight class", `<label class="weight-picker" for="weight-class"><span>Match by weight class</span><select id="weight-class">${options}</select></label>${setupAction(primaryButton("confirm-weight", "Continue", "Enter"))}`)}`;
   }
 
-  return `${setupContext(setupSummary("Game mode", helpers.modeLabel(), "mode"), setupSummary("Division", helpers.divisionLabel(), "division"))}${setupProgress(state, step)}<fieldset class="setup-group setup-stage"><legend>Choose match length</legend>${terminalMenu(lengthChoices(state, cursor), "Start match")}</fieldset><p class="setup-rule"><strong>${pointRule}</strong> ${tieRule}</p><p class="start-context">First to ${state.target} points</p>${setupAction(primaryButton("start", "Start match", "Enter", state.busy))}`;
+  return `${setupContext(setupSummary("Game mode", helpers.modeLabel(), "mode"), setupSummary("Division", helpers.divisionLabel(), "division"))}${setupProgress(state, step)}${setupFieldsetComponent("Choose match length", terminalMenu(lengthChoices(state, cursor), "Start match"))}<p class="setup-rule"><strong>${pointRule}</strong> ${tieRule}</p><p class="start-context">First to ${state.target} points</p>${setupAction(primaryButton("start", "Start match", "Enter", state.busy))}`;
 }
 
 /**

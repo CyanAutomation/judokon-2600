@@ -92,18 +92,19 @@ describe("setup templates", () => {
     expect(markup).toContain('data-intro-mode="champion"');
   });
 
-  it("[REQ-UI-014] exposes the active setup choices as one native radio group", () => {
+  it("[REQ-UI-014] exposes the active setup choices as a native fieldset radio group", () => {
     const root = document.createElement("div");
     root.innerHTML = intro(state({ setupStep: "mode" }));
 
     const panel = root.querySelector(".intro-mode-panel");
-    const groups = panel?.querySelectorAll('[role="radiogroup"]');
-    const choices = panel?.querySelectorAll('input[type="radio"]');
+    const fieldset = panel?.querySelector("fieldset");
+    const choices = panel?.querySelectorAll<HTMLInputElement>('input[type="radio"]');
 
     expect(panel?.querySelectorAll("fieldset")).toHaveLength(1);
-    expect(groups).toHaveLength(1);
     expect(choices).toHaveLength(2);
-    expect(panel?.querySelector("legend")?.textContent).toBe("Choose game mode");
+    expect(fieldset?.querySelector("legend")?.textContent).toBe("Choose game mode");
+    expect(Array.from(choices ?? [], choice => choice.name)).toEqual(["game-mode", "game-mode"]);
+    expect(fieldset?.querySelector('[role="radiogroup"]')).toBeNull();
   });
 
   it("[REQ-UI-014] marks the saved mode and division as selected in setup", () => {
@@ -180,9 +181,16 @@ describe("setup templates", () => {
   it("renders an accessible seed dialog when requested", () => {
     const markup = advanced(state({ seedModalOpen: true, seedDraft: "dojo-42" }));
 
-    expect(markup).toContain('role="dialog"');
+    expect(markup).toContain('<dialog id="seed-dialog"');
+    expect(markup).toContain('aria-labelledby="seed-dialog-title"');
+    expect(markup).not.toContain('role="dialog"');
+    expect(markup).not.toContain("aria-modal");
     expect(markup).toContain('id="replay-seed"');
-    expect(markup).toContain('id="save-seed"');
+    expect(markup).toContain('<form method="dialog"');
+    const root = document.createElement("div");
+    root.innerHTML = markup;
+    expect(root.querySelector<HTMLButtonElement>("#save-seed")?.type).toBe("submit");
+    expect(root.querySelector<HTMLButtonElement>("#save-seed")?.value).toBe("save");
     expect(markup).toContain("replay the same matchups, as long as the Budokon judoka catalogue has not changed");
   });
 

@@ -1,8 +1,7 @@
 import type { GameState } from "../state";
-import { isSeedModalEscape, shouldHandleKeyboardEvent, shouldPlayKeyboardTick } from "./keyboardGuards";
+import { shouldHandleKeyboardEvent, shouldPlayKeyboardTick } from "./keyboardGuards";
 
 export interface GlobalKeyboardActions {
-  closeSeedModal: () => void;
   keyboardTick: () => void;
   handleIntro: (event: KeyboardEvent) => void;
   handleMatch: (event: KeyboardEvent) => void;
@@ -14,12 +13,7 @@ export function handleGlobalKeyboardEvent(
   state: GameState,
   actions: GlobalKeyboardActions
 ): void {
-  if (isSeedModalEscape(event, state)) {
-    event.preventDefault();
-    actions.closeSeedModal();
-    return;
-  }
-
+  if (state.seedModalOpen) return;
   if (!shouldHandleKeyboardEvent(event)) return;
   if (shouldPlayKeyboardTick(event.key)) actions.keyboardTick();
   if (state.match) actions.handleMatch(event);

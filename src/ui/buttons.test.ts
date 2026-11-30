@@ -15,6 +15,15 @@ describe("buttons", () => {
     expect(button?.querySelector("script")).toBeNull();
   });
 
+  it("supports native submit and return-value semantics for dialog actions", () => {
+    const root = document.createElement("div");
+    root.innerHTML = primaryButton("save", "Use seed", "Enter", false, { type: "submit", value: "save" });
+    const button = root.querySelector<HTMLButtonElement>("#save");
+
+    expect(button?.type).toBe("submit");
+    expect(button?.value).toBe("save");
+  });
+
   it("shows the keyboard hint visually and exposes it to assistive technology", () => {
     const root = document.createElement("div");
     root.innerHTML = primaryButton("next-enabled", "Next", "Enter", false)

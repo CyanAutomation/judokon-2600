@@ -503,13 +503,3 @@ export function handleKeyboardMoveCursor(state: GameState, cursor: number, deps:
       : "[data-length]";
   document.querySelectorAll<HTMLInputElement>(selector)[cursor]?.focus();
 }
-
-/**
- * Close seed modal from keyboard (Escape key)
- * Returns focus to the seed button
- */
-export function handleKeyboardCloseSeedModal(state: GameState, deps: OrchestratorDeps): void {
-  state.seedModalOpen = false;
-  deps.render();
-  document.querySelector<HTMLButtonElement>("#seed-button")?.focus();
-}

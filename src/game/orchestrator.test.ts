@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Judoka } from "../api/types";
 import { createGameState, saveGameState } from "../state";
-import { clearAndExit, draw, next, resolve, requestQuit, start, MATCH_RESOLUTION_DELAY_MS, handleSetupStepClick, handleOpenSeedModal, handleCloseSeedModal, handleSaveReplaySeed, handleToggleSound, handleKeyboardMoveCursor, handleKeyboardCloseSeedModal, type OrchestratorDeps } from "./orchestrator";
+import { clearAndExit, draw, next, resolve, requestQuit, start, MATCH_RESOLUTION_DELAY_MS, handleSetupStepClick, handleOpenSeedModal, handleCloseSeedModal, handleSaveReplaySeed, handleToggleSound, handleKeyboardMoveCursor, type OrchestratorDeps } from "./orchestrator";
 import { createMatch } from "./game";
 import { createSnackbar } from "../ui/snackbar";
 import { OFFLINE_DRAW_MESSAGE, OFFLINE_NEXT_ROUND_MESSAGE } from "../ui/offlineRecovery";
@@ -683,18 +683,6 @@ describe("event handlers", () => {
     handleKeyboardMoveCursor(state, 1, deps);
 
     expect(state.setupCursor).toBe(1);
-    expect(render).toHaveBeenCalledOnce();
-  });
-
-  it("handleKeyboardCloseSeedModal closes modal from keyboard", () => {
-    const state = createGameState();
-    state.seedModalOpen = true;
-    const render = vi.fn();
-    const deps = { client: {}, render } as unknown as OrchestratorDeps;
-
-    handleKeyboardCloseSeedModal(state, deps);
-
-    expect(state.seedModalOpen).toBe(false);
     expect(render).toHaveBeenCalledOnce();
   });
 });

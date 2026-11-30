@@ -96,6 +96,32 @@ export function createKeyboardEvent(
   return new KeyboardEvent("keydown", { key, ...options });
 }
 
+/** Provide the native dialog method jsdom does not implement. */
+export function stubShowModal(): () => void {
+  const prototype = HTMLDialogElement.prototype;
+  const originalShowModal = Object.getOwnPropertyDescriptor(prototype, "showModal");
+  const originalClose = Object.getOwnPropertyDescriptor(prototype, "close");
+  Object.defineProperty(prototype, "showModal", {
+    configurable: true,
+    value(this: HTMLDialogElement) { this.setAttribute("open", ""); }
+  });
+  Object.defineProperty(prototype, "close", {
+    configurable: true,
+    value(this: HTMLDialogElement, returnValue = "") {
+      this.returnValue = returnValue;
+      this.removeAttribute("open");
+      this.dispatchEvent(new Event("close"));
+    }
+  });
+
+  return () => {
+    if (originalShowModal) Object.defineProperty(prototype, "showModal", originalShowModal);
+    else Reflect.deleteProperty(prototype, "showModal");
+    if (originalClose) Object.defineProperty(prototype, "close", originalClose);
+    else Reflect.deleteProperty(prototype, "close");
+  };
+}
+
 /**
  * Creates a mock click event for testing
  */

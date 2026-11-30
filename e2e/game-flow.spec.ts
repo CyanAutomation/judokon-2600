@@ -1,6 +1,91 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mockBudokonDraw } from "./support/budokon";
 
+test("[REQ-UI-010] replay seed modal contains focus and closes with Escape", async ({ page }) => {
+  await page.goto("/");
+  await page.getByText("Game settings", { exact: true }).click();
+  const seedButton = page.getByRole("button", { name: /Replay seed/ });
+  await seedButton.click();
+
+  const dialog = page.getByRole("dialog", { name: "Set a replay seed" });
+  const seedInput = dialog.getByRole("textbox", { name: "Replay seed" });
+  await expect(dialog).toBeVisible();
+  await expect(seedInput).toBeFocused();
+
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Shift+Tab");
+  await expect(dialog.getByRole("button", { name: /Use seed/ })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(seedInput).toBeFocused();
+  await page.keyboard.press("Escape");
+
+  await expect(dialog).not.toBeVisible();
+  await expect(seedButton).toBeFocused();
+
+  await seedButton.click();
+  await dialog.getByRole("textbox", { name: "Replay seed" }).fill("enter-seed");
+  await page.keyboard.press("Enter");
+  await expect(dialog).not.toBeVisible();
+  await expect(page.getByRole("button", { name: "Replay seed: enter-seed" })).toBeFocused();
+});
+
+test("[REQ-UI-010] replay seed cancel and save restore focus to Game settings", async ({ page }) => {
+  await page.goto("/");
+  await page.getByText("Game settings", { exact: true }).click();
+  const seedButton = page.getByRole("button", { name: /Replay seed/ });
+
+  await seedButton.click();
+  const dialog = page.getByRole("dialog", { name: "Set a replay seed" });
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).not.toBeVisible();
+  await expect(seedButton).toBeFocused();
+
+  await seedButton.click();
+  await dialog.getByRole("textbox", { name: "Replay seed" }).fill("browser-seed");
+  await dialog.getByRole("button", { name: /Use seed/ }).click();
+  await expect(dialog).not.toBeVisible();
+  await expect(page.getByRole("button", { name: "Replay seed: browser-seed" })).toBeFocused();
+});
+
+test("[REQ-UI-037] respects reduced motion and retains state-color transitions", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+
+  const reducedMotionStyles = await page.evaluate(() => {
+    const panel = document.createElement("section");
+    panel.className = "result-panel";
+    const control = document.createElement("button");
+    control.className = "control";
+    document.body.append(panel, control);
+    const result = {
+      animationName: getComputedStyle(panel).animationName,
+      transitionProperty: getComputedStyle(control).transitionProperty
+    };
+    panel.remove();
+    control.remove();
+    return result;
+  });
+  expect(reducedMotionStyles.animationName).toBe("none");
+  expect(reducedMotionStyles.transitionProperty).toContain("background-color");
+  await expect(page.locator('meta[name="text-scale"]')).toHaveAttribute("content", "scale");
+
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const standardMotionName = await page.evaluate(() => {
+    const panel = document.createElement("section");
+    panel.className = "result-panel";
+    document.body.append(panel);
+    const animationName = getComputedStyle(panel).animationName;
+    panel.remove();
+    return animationName;
+  });
+  expect(standardMotionName).toBe("outcome-arrive");
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+  const setupHasHorizontalOverflow = await page.locator(".app-scroll").evaluate(element => element.scrollWidth > element.clientWidth + 1);
+  expect(setupHasHorizontalOverflow).toBe(false);
+});
+
 async function startClassicAbsoluteMatch(page: Page, length: "Quick" | "Long" = "Quick") {
   await page.getByText("Classic Battle", { exact: true }).click();
   await page.locator("#continue-setup").click();
