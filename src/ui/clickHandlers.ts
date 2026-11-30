@@ -20,8 +20,6 @@ interface ButtonHandlers {
   requestQuit?: () => void;
   setSetupStep?: (step: SetupStep) => void;
   openSeedModal?: () => void;
-  closeSeedModal?: () => void;
-  saveReplaySeed?: (seed: string) => void;
   toggleSound?: () => void;
   installApp?: () => void;
 }
@@ -31,8 +29,12 @@ interface ButtonHandlers {
  */
 const buttonHandlers = new Map<string, ButtonHandler>([
   ["seed-button", (_, __, h) => h.openSeedModal?.()],
-  ["cancel-seed", (_, __, h) => h.closeSeedModal?.()],
-  ["save-seed", (b, _, h) => h.saveReplaySeed?.(b.closest<HTMLElement>(".seed-dialog")?.querySelector<HTMLInputElement>("#replay-seed")?.value ?? "")],
+  ["cancel-seed", b => b.closest<HTMLDialogElement>("dialog")?.close("cancel")],
+  ["save-seed", (b, state) => {
+    const dialog = b.closest<HTMLDialogElement>("dialog");
+    if (!dialog) return;
+    state.seedDraft = dialog.querySelector<HTMLInputElement>("#replay-seed")?.value ?? state.seedDraft;
+  }],
   ["sound-enabled", (_, __, h) => h.toggleSound?.()],
   ["install-app", (_, __, h) => h.installApp?.()],
   ["continue-setup", (_, state, h) => {

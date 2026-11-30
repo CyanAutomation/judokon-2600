@@ -10,7 +10,7 @@ import {
   type OrchestratorDeps
 } from "../game/orchestrator";
 import { persistPreferences, type GameState, type SetupStep } from "../state";
-import { createMockGameState, createMockJudoka } from "../test/mocks";
+import { createMockGameState, createMockJudoka, stubShowModal } from "../test/mocks";
 import { handleChangeEvent } from "./changeHandlers";
 import { handleClickEvent } from "./clickHandlers";
 import { renderApp } from "./render";
@@ -23,7 +23,10 @@ function createInteractiveApp(state: GameState) {
     Array.from({ length: count }, (_, index) => createMockJudoka(`draw-${index}`))
   );
   const client = { drawBatch } as unknown as BudokonClient;
-  const render = () => renderApp(root, state);
+  const render = () => renderApp(root, state, returnValue => {
+    if (returnValue === "save") handleSaveReplaySeed(state, state.seedDraft ?? state.replaySeed, deps);
+    else handleCloseSeedModal(state, deps);
+  });
   const deps = { client, render } as OrchestratorDeps;
   let startOperation: Promise<void> | undefined;
 
@@ -35,11 +38,16 @@ function createInteractiveApp(state: GameState) {
     clearAndExit: () => undefined,
     setSetupStep: (step: SetupStep) => handleSetupStepClick(state, step, deps),
     openSeedModal: () => handleOpenSeedModal(state, deps),
-    closeSeedModal: () => handleCloseSeedModal(state, deps),
-    saveReplaySeed: (seed: string) => handleSaveReplaySeed(state, seed, deps)
   };
 
   root.addEventListener("click", event => handleClickEvent(event, state, handlers));
+  root.addEventListener("submit", event => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || form.method !== "dialog") return;
+    event.preventDefault();
+    const submitter = (event as SubmitEvent).submitter as HTMLButtonElement | null;
+    form.closest<HTMLDialogElement>("dialog")?.close(submitter?.value ?? "");
+  });
   root.addEventListener("change", event => {
     handleChangeEvent(event, state, root, {
       render,
@@ -63,9 +71,14 @@ beforeEach(() => {
   document.body.replaceChildren();
   localStorage.clear();
   sessionStorage.clear();
+  restoreShowModal = stubShowModal();
 });
 
+let restoreShowModal: (() => void) | undefined;
+
 afterEach(() => {
+  restoreShowModal?.();
+  restoreShowModal = undefined;
   document.body.replaceChildren();
   localStorage.clear();
   sessionStorage.clear();
@@ -146,6 +159,26 @@ describe("setup choices", () => {
 });
 
 describe("replay seed dialog", () => {
+  it("[REQ-UI-010] dismisses through the native close event and restores focus without saving", () => {
+    const state = createMockGameState({ setupStep: "mode", replaySeed: "original-seed" });
+    const { root } = createInteractiveApp(state);
+    root.querySelector<HTMLDetailsElement>(".footer-settings")!.open = true;
+    root.querySelector<HTMLButtonElement>("#seed-button")!.click();
+
+    const dialog = root.querySelector<HTMLDialogElement>("#seed-dialog")!;
+    const close = vi.spyOn(dialog, "close");
+    const input = dialog.querySelector<HTMLInputElement>("#replay-seed")!;
+    input.value = "unsaved-seed";
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+
+    root.querySelector<HTMLButtonElement>("#cancel-seed")!.click();
+
+    expect(close).toHaveBeenCalledOnce();
+    expect(state.seedModalOpen).toBe(false);
+    expect(state.replaySeed).toBe("original-seed");
+    expect(document.activeElement).toBe(root.querySelector("#seed-button"));
+  });
+
   it("[REQ-UI-010] saves an edited replay seed only after the user chooses Use seed", () => {
     const state = createMockGameState({ setupStep: "mode", replaySeed: "original-seed" });
     const { root } = createInteractiveApp(state);
@@ -153,9 +186,9 @@ describe("replay seed dialog", () => {
 
     root.querySelector<HTMLButtonElement>("#seed-button")!.click();
 
-    const dialog = root.querySelector<HTMLElement>('[role="dialog"][aria-labelledby="seed-dialog-title"]');
+    const dialog = root.querySelector<HTMLDialogElement>('dialog[aria-labelledby="seed-dialog-title"]');
     const input = dialog?.querySelector<HTMLInputElement>("#replay-seed");
-    expect(dialog?.querySelector("h2")?.textContent).toBe("Set a replay seed");
+    expect(dialog?.querySelector("h1")?.textContent).toBe("Set a replay seed");
     expect(input?.value).toBe("original-seed");
     expect(document.activeElement).toBe(input);
 
@@ -164,11 +197,13 @@ describe("replay seed dialog", () => {
     expect(state.seedDraft).toBe("  next-seed  ");
     expect(state.replaySeed).toBe("original-seed");
 
+    const close = vi.spyOn(dialog!, "close");
     dialog!.querySelector<HTMLButtonElement>("#save-seed")!.click();
 
+    expect(close).toHaveBeenCalledWith("save");
     expect(state.replaySeed).toBe("next-seed");
     expect(state.seedModalOpen).toBe(false);
-    expect(root.querySelector('[role="dialog"]')).toBeNull();
+    expect(root.querySelector("dialog")).toBeNull();
     expect(root.querySelector<HTMLButtonElement>("#seed-button")?.textContent).toContain("next-seed");
   });
 
@@ -185,7 +220,7 @@ describe("replay seed dialog", () => {
 
     expect(state.replaySeed).toBe("original-seed");
     expect(state.seedDraft).toBe("unsaved-seed");
-    expect(root.querySelector('[role="dialog"]')).toBeNull();
+    expect(root.querySelector("dialog")).toBeNull();
   });
 });
 

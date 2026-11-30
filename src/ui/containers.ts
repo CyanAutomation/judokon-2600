@@ -60,5 +60,5 @@ export function disclosure(summary: string, content: string, classes = "", ariaL
 /** Shared one-column menu shell for every staged setup decision. */
 export function terminalMenu(content: string, actionLabel = "Continue"): string {
   const action = escapeHtml(actionLabel);
-  return `<div class="terminal-menu" role="radiogroup">${content}</div><p class="menu-help"><span class="menu-help__keys" aria-hidden="true">↑ ↓</span><span class="menu-help__keyboard">Choose an option, then press Enter to ${action.toLowerCase()}.</span><span class="menu-help__touch">Tap a choice to select it. Use ${action} when ready.</span></p>`;
+  return `<div class="terminal-menu">${content}</div><p class="menu-help"><span class="menu-help__keys" aria-hidden="true">↑ ↓</span><span class="menu-help__keyboard">Choose an option, then press Enter to ${action.toLowerCase()}.</span><span class="menu-help__touch">Tap a choice to select it. Use ${action} when ready.</span></p>`;
 }

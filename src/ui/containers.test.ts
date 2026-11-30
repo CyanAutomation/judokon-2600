@@ -21,14 +21,15 @@ describe("containers", () => {
   });
 
   describe("terminalMenu", () => {
-    it("[REQ-KEYBOARD-008] groups choices for assistive technology and describes menu navigation", () => {
+    it("[REQ-KEYBOARD-008] keeps the menu shell present and describes keyboard and touch navigation", () => {
       const root = document.createElement("div");
       root.innerHTML = terminalMenu('<label for="option">Option</label>');
 
-      const group = root.querySelector('[role="radiogroup"]');
+      const menu = root.querySelector(".terminal-menu");
       const help = root.querySelector(".menu-help");
 
-      expect(group?.textContent).toContain("Option");
+      expect(menu?.textContent).toContain("Option");
+      expect(menu?.hasAttribute("role")).toBe(false);
       expect(help?.textContent?.replace(/\s+/g, " ").trim()).toContain("Tap a choice to select it. Use Continue when ready.");
       expect(help?.querySelector('[aria-hidden="true"]')?.textContent).toBe("↑ ↓");
       expect(help?.querySelector(".menu-help__touch")?.textContent).toContain("Tap a choice");

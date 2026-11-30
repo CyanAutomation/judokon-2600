@@ -19,7 +19,7 @@ import { renderApp } from "./ui/render";
 import { status } from "./ui/helpers/status";
 import { createStatusAnnouncer } from "./ui/statusAnnouncer";
 import type { Match } from "./game/game";
-import { start, next, resolve, copyReplaySeed, clearAndExit, requestQuit, chooseLength, handleSetupStepClick, handleOpenSeedModal, handleCloseSeedModal, handleSaveReplaySeed, handleToggleSound, handleKeyboardMoveCursor, handleKeyboardCloseSeedModal, type OrchestratorDeps } from "./game/orchestrator";
+import { start, next, resolve, copyReplaySeed, clearAndExit, requestQuit, chooseLength, handleSetupStepClick, handleOpenSeedModal, handleCloseSeedModal, handleSaveReplaySeed, handleToggleSound, handleKeyboardMoveCursor, type OrchestratorDeps } from "./game/orchestrator";
 import { handleGlobalKeyboardEvent } from "./ui/keyboardEventDispatcher";
 import { getSoundEnabled } from "./ui/helpers/soundStorage";
 import { requestTacticalAssessment } from "./api/tacticalAssessment";
@@ -105,7 +105,10 @@ initAudio(getSoundEnabled());
 injectSpeedInsights();
 
 function render(): void {
-  renderApp(root, state);
+  renderApp(root, state, returnValue => {
+    if (returnValue === "save") handleSaveReplaySeed(state, state.seedDraft ?? state.replaySeed, deps);
+    else handleCloseSeedModal(state, deps);
+  });
   notifications.setSuspended(Boolean(state.seedModalOpen));
   announceStatusChange(status(state));
   updateNotice?.setMatch(state.match);
@@ -170,8 +173,6 @@ function createClickHandlers() {
     requestQuit: () => requestQuit(state, deps),
     setSetupStep: (setupStep: SetupStep) => handleSetupStepClick(state, setupStep, deps),
     openSeedModal: () => handleOpenSeedModal(state, deps),
-    closeSeedModal: () => handleCloseSeedModal(state, deps),
-    saveReplaySeed: (seed: string) => handleSaveReplaySeed(state, seed, deps),
     toggleSound: () => handleToggleSound(setSoundEnabled, deps),
     installApp: () => { void installPrompt.install(); }
   };
@@ -217,7 +218,6 @@ function createMatchKeyboardHandlers() {
  */
 function handleKeyboardEvent(e: KeyboardEvent): void {
   handleGlobalKeyboardEvent(e, state, {
-    closeSeedModal: () => handleKeyboardCloseSeedModal(state, deps),
     keyboardTick,
     handleMatch: (event) => handleMatchKeyboard(event, state, root, createMatchKeyboardHandlers()),
     handleIntro: (event) => handleIntroKeyboard(event, state, root, createIntroKeyboardHandlers())

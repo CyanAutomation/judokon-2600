@@ -3,6 +3,36 @@ import { createMockGameState, createMockMatch, createMockMatchResult } from "../
 import { renderApp } from "./render";
 
 describe("renderApp", () => {
+  it("opens a native seed dialog and synchronizes its close event", () => {
+    const prototype = HTMLDialogElement.prototype;
+    const original = Object.getOwnPropertyDescriptor(prototype, "showModal");
+    const showModal = vi.fn(function (this: HTMLDialogElement) {
+      this.setAttribute("open", "");
+    });
+    Object.defineProperty(prototype, "showModal", { configurable: true, value: showModal });
+
+    try {
+      const root = document.createElement("div");
+      const state = createMockGameState({ match: null, seedModalOpen: true });
+      const onSeedDialogClose = vi.fn();
+
+      renderApp(root, state, onSeedDialogClose);
+
+      const dialog = root.querySelector<HTMLDialogElement>("#seed-dialog");
+      expect(dialog?.tagName).toBe("DIALOG");
+      expect(showModal).toHaveBeenCalledOnce();
+      expect(onSeedDialogClose).not.toHaveBeenCalled();
+
+      dialog!.returnValue = "save";
+      dialog?.dispatchEvent(new Event("close"));
+      expect(onSeedDialogClose).toHaveBeenCalledWith("save");
+      expect(dialog?.returnValue).toBe("");
+    } finally {
+      if (original) Object.defineProperty(prototype, "showModal", original);
+      else Reflect.deleteProperty(prototype, "showModal");
+    }
+  });
+
   it("[REQ-UI-008] shows the selected setup choices and target in the header", () => {
     const root = document.createElement("div");
     const state = createMockGameState({
@@ -174,14 +204,25 @@ describe("renderApp", () => {
 });
 
 it("keeps Game settings open across seed dialog renders so focus can return", () => {
+  const prototype = HTMLDialogElement.prototype;
+  const original = Object.getOwnPropertyDescriptor(prototype, "showModal");
+  Object.defineProperty(prototype, "showModal", {
+    configurable: true,
+    value(this: HTMLDialogElement) { this.setAttribute("open", ""); }
+  });
   const root = document.createElement("div");
-  const state = createMockGameState({ match: null, seedModalOpen: false });
-  renderApp(root, state);
-  root.querySelector<HTMLDetailsElement>(".footer-settings")!.open = true;
-  state.seedModalOpen = true;
-  renderApp(root, state);
-  expect(root.querySelector<HTMLDetailsElement>(".footer-settings")!.open).toBe(true);
-  state.seedModalOpen = false;
-  renderApp(root, state);
-  expect(root.querySelector<HTMLDetailsElement>(".footer-settings")!.open).toBe(true);
+  try {
+    const state = createMockGameState({ match: null, seedModalOpen: false });
+    renderApp(root, state);
+    root.querySelector<HTMLDetailsElement>(".footer-settings")!.open = true;
+    state.seedModalOpen = true;
+    renderApp(root, state);
+    expect(root.querySelector<HTMLDetailsElement>(".footer-settings")!.open).toBe(true);
+    state.seedModalOpen = false;
+    renderApp(root, state);
+    expect(root.querySelector<HTMLDetailsElement>(".footer-settings")!.open).toBe(true);
+  } finally {
+    if (original) Object.defineProperty(prototype, "showModal", original);
+    else Reflect.deleteProperty(prototype, "showModal");
+  }
 });

@@ -46,7 +46,7 @@ function generateSettings(state: GameState): string {
   return state.match ? "" : footerUtilities(state);
 }
 
-export function renderApp(root: HTMLElement, state: GameState): void {
+export function renderApp(root: HTMLElement, state: GameState, onSeedDialogClose?: (returnValue: string) => void): void {
   const settingsOpen = root.querySelector<HTMLDetailsElement>(".footer-settings")?.open;
   const matchDetailsOpen = root.querySelector<HTMLDetailsElement>(".match-details")?.open;
   const helpers = createHelpers(state);
@@ -66,6 +66,16 @@ export function renderApp(root: HTMLElement, state: GameState): void {
     ? `match-main${state.match.phase === "matchOver" ? " match-main--complete" : ""}`
     : mainClass;
   root.innerHTML = `<div class="app-scroll"><header><div class="brand">JU-DO-KON! <span aria-hidden="true">·</span> CIRCUIT 2600</div><p>${headerContext(state, helpers)}</p></header><main id="game" tabindex="-1" class="${activeMainClass}">${content}</main>${footer}${dialog}</div>`;
+  const seedDialogElement = root.querySelector<HTMLDialogElement>("#seed-dialog");
+  if (seedDialogElement && state.seedModalOpen) {
+    seedDialogElement.addEventListener("close", () => {
+      if (root.querySelector("#seed-dialog") !== seedDialogElement) return;
+      const returnValue = seedDialogElement.returnValue;
+      seedDialogElement.returnValue = "";
+      onSeedDialogClose?.(returnValue);
+    }, { once: true });
+    seedDialogElement.showModal();
+  }
   if (state.match) mountDojoNotesA2uiIn(root, tacticalNotes(state.match, state));
   const matchDetails = root.querySelector<HTMLDetailsElement>(".match-details");
   if (matchDetails) {

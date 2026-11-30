@@ -6,7 +6,7 @@ import * as audio from "./audio";
 import { chooseLength, clearAndExit, copyReplaySeed, MATCH_RESOLUTION_DELAY_MS, next, resolve, selectWeightForSeed, start, type OrchestratorDeps } from "./game/orchestrator";
 import { handleClickEvent } from "./ui/eventHandlers";
 import { renderApp } from "./ui/render";
-import { createMockJudoka, createMockMatch, createMockMatchResult, createMockGameState } from "./test/mocks";
+import { createMockJudoka, createMockMatch, createMockMatchResult, createMockGameState, stubShowModal } from "./test/mocks";
 
 describe("Main Module - Render Functions", () => {
   describe("Fighter card generation", () => {
@@ -520,19 +520,26 @@ describe("Render function composition", () => {
   it("exposes labeled setup utilities and a modal replay-seed dialog", () => {
     const root = document.createElement("div");
 
-    renderApp(root, createMockGameState({ match: null, seedModalOpen: true }));
+    const restoreShowModal = stubShowModal();
+    try {
+      renderApp(root, createMockGameState({ match: null, seedModalOpen: true }));
 
-    const settings = root.querySelector<HTMLElement>('[role="group"][aria-label="Game settings"]');
-    const seedButton = settings?.querySelector<HTMLButtonElement>("#seed-button");
-    const soundButton = settings?.querySelector<HTMLButtonElement>("#sound-enabled");
-    const dialog = root.querySelector<HTMLElement>('[role="dialog"][aria-modal="true"]');
+      const settings = root.querySelector<HTMLElement>('[role="group"][aria-label="Game settings"]');
+      const seedButton = settings?.querySelector<HTMLButtonElement>("#seed-button");
+      const soundButton = settings?.querySelector<HTMLButtonElement>("#sound-enabled");
+      const dialog = root.querySelector<HTMLDialogElement>("dialog[open]");
 
-    expect(seedButton?.textContent).toContain("Replay seed");
-    expect(soundButton?.textContent).toContain("Sound:");
-    expect(soundButton?.getAttribute("aria-pressed")).toMatch(/^(true|false)$/);
-    expect(dialog?.getAttribute("aria-labelledby")).toBe("seed-dialog-title");
-    expect(dialog?.querySelector("#seed-dialog-title")?.textContent).toBe("Set a replay seed");
-    expect(root.querySelector("footer")?.contains(dialog ?? null)).toBe(false);
+      expect(seedButton?.textContent).toContain("Replay seed");
+      expect(soundButton?.textContent).toContain("Sound:");
+      expect(soundButton?.getAttribute("aria-pressed")).toMatch(/^(true|false)$/);
+      expect(dialog?.getAttribute("aria-labelledby")).toBe("seed-dialog-title");
+      expect(dialog?.querySelector("#seed-dialog-title")?.textContent).toBe("Set a replay seed");
+      expect(dialog?.getAttribute("role")).toBeNull();
+      expect(dialog?.hasAttribute("aria-modal")).toBe(false);
+      expect(root.querySelector("footer")?.contains(dialog ?? null)).toBe(false);
+    } finally {
+      restoreShowModal();
+    }
   });
 
   it("[REQ-UI-001] renders setup choices when no match is active", () => {
