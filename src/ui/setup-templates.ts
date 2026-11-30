@@ -16,7 +16,7 @@ import { pointRule, tieRule } from "./constants";
 export function footerUtilities(state: GameState): string {
   const soundEnabled = getSoundEnabled();
   const duration = getNoticeDuration();
-  const notificationSettings = `<label class="notice-duration" for="notice-duration">Notification duration<select id="notice-duration">${[["normal", "Standard"], ["long", "Extended"], ["manual", "Until dismissed"]].map(([value, label]) => `<option value="${value}" ${duration === value ? "selected" : ""}>${label}</option>`).join("")}</select></label>`;
+  const notificationSettings = `<label class="notice-duration" for="notice-duration">Notification duration<select id="notice-duration" class="touch-target">${[["normal", "Standard"], ["long", "Extended"], ["manual", "Until dismissed"]].map(([value, label]) => `<option value="${value}" ${duration === value ? "selected" : ""}>${label}</option>`).join("")}</select></label>`;
   const seedLabel = state.replaySeed ? `Replay seed: ${state.replaySeed}` : "Replay seed: Random";
   const installOption = state.installPromptAvailable
     ? utilityButton("install-app", "Install app")
@@ -82,7 +82,7 @@ function lengthChoices(state: GameState, cursor: number): string {
 
 function setupSummary(label: string, value: string, target: "mode" | "division"): string {
   const accessibleLabel = target === "mode" ? "game mode" : "division";
-  return `<div class="setup-summary"><span>${esc(label)}: <strong>${esc(value)}</strong></span><button type="button" class="control control--quiet quiet setup-change" aria-label="Change ${accessibleLabel}" data-setup-step="${target}">Edit</button></div>`;
+  return `<div class="setup-summary"><span>${esc(label)}: <strong>${esc(value)}</strong></span><button type="button" class="control control--quiet quiet setup-change touch-target" aria-label="Change ${accessibleLabel}" data-setup-step="${target}">Edit</button></div>`;
 }
 
 function setupContext(...summaries: string[]): string {
@@ -90,7 +90,7 @@ function setupContext(...summaries: string[]): string {
 }
 
 function setupAction(content: string): string {
-  return `<span class="setup-action-home" hidden></span>${actionGroup(content, { label: "Setup actions", className: "setup-actions", mobileSticky: true })}`;
+  return `<span class="setup-action-home" hidden></span>${actionGroup(content, { label: "Setup actions", className: "setup-actions" })}`;
 }
 
 function setupProgress(state: GameState, step: NonNullable<GameState["setupStep"]>): string {

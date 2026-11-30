@@ -1,7 +1,7 @@
 import "./style.css";
 import { createSnackbar } from "./ui/snackbar";
 import type { NoticeDuration } from "./ui/noticeTypes";
-import { layoutSetupActions } from "./ui/layout";
+import { layoutMatchActions, layoutSetupActions } from "./ui/layout";
 import { matchBreakdownContent } from "./ui/match-templates";
 import { mountDojoNotesA2uiIn } from "./ui/a2ui/dojoNotes";
 import { tacticalNotes } from "./ui/tacticalMessages";
@@ -39,6 +39,7 @@ const notifications = createSnackbar(notificationHost);
 function fitViewport(): void {
   document.documentElement.style.setProperty("--viewport-height", `${window.visualViewport?.height ?? window.innerHeight}px`);
   layoutSetupActions(root);
+  layoutMatchActions(root);
 }
 window.addEventListener("resize", fitViewport);
 window.visualViewport?.addEventListener("resize", fitViewport);

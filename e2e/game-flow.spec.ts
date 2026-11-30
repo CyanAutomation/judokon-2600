@@ -45,6 +45,32 @@ test("[REQ-UI-022] player can reach stat choices that fit at mobile and desktop 
   }
 });
 
+test("[REQ-UI-025] component grids respond to their available width", async ({ page }) => {
+  await mockBudokonDraw(page);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/");
+  await startClassicAbsoluteMatch(page);
+  await page.locator(".match-details").evaluate((details: HTMLDetailsElement) => { details.open = true; });
+
+  for (const [width, expectedStatsColumns, expectedScoreColumns, expectedFighterColumns] of [
+    [560, 4, 2, 1],
+    [700, 5, 3, 2],
+  ]) {
+    await page.setViewportSize({ width, height: 720 });
+    const columns = await page.evaluate(() => {
+      const countColumns = (selector: string) => getComputedStyle(document.querySelector(selector)!).gridTemplateColumns.trim().split(/\s+/).length;
+      return {
+        stats: countColumns(".stats"),
+        scoreboard: countColumns(".scoreboard"),
+        fighters: countColumns(".fighter-pair"),
+      };
+    });
+    expect(columns.stats, `stat choice columns at ${width}px`).toBe(expectedStatsColumns);
+    expect(columns.scoreboard, `scoreboard columns at ${width}px`).toBe(expectedScoreColumns);
+    expect(columns.fighters, `fighter card columns at ${width}px`).toBe(expectedFighterColumns);
+  }
+});
+
 test("[REQ-UI-003] round result keeps the comparison and next action in view on desktop and mobile", async ({ page }) => {
   await mockBudokonDraw(page);
   await page.setViewportSize({ width: 1280, height: 720 });
@@ -82,6 +108,248 @@ test("[REQ-UI-003] round result keeps the comparison and next action in view on 
   expect(mobileAction.top).toBeGreaterThanOrEqual(0);
   expect(mobileAction.bottom).toBeLessThanOrEqual(720);
   expect(mobileScrollTop).toBe(0);
+});
+
+test("[REQ-UI-020] match actions stay clear of the mobile notification dock", async ({ page }) => {
+  await mockBudokonDraw(page);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/");
+  await startClassicAbsoluteMatch(page);
+  await page.locator('[data-stat="power"]').click();
+  await expect(page.locator("#next")).toBeVisible();
+
+  for (const { width, height } of [{ width: 360, height: 640 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => {
+      const host = document.querySelector<HTMLElement>("#notifications")!;
+      const bar = host.querySelector<HTMLElement>(".snackbar")!;
+      bar.hidden = false;
+      host.querySelector<HTMLElement>(".snackbar-message")!.textContent = "Match quit. Use Undo to resume.";
+      const undo = host.querySelector<HTMLButtonElement>("[data-action]")!;
+      undo.textContent = "Undo";
+      undo.hidden = false;
+    });
+
+    const snackbar = page.locator(".snackbar");
+    const undo = page.locator(".snackbar [data-action]");
+    const dismiss = page.locator(".snackbar [data-dismiss]");
+    const next = page.locator("#next");
+    const quit = page.locator("#quit");
+    await expect(snackbar).toContainText("Match quit. Use Undo to resume.");
+    await expect(undo).toBeVisible();
+    await expect(dismiss).toBeVisible();
+    await expect(next).toBeVisible();
+    await expect(quit).toBeVisible();
+    await expect(snackbar).toHaveCSS("transform", "none");
+
+    const bounds = await page.evaluate(() => {
+      const rect = (selector: string) => {
+        const { top, right, bottom, left } = document.querySelector<HTMLElement>(selector)!.getBoundingClientRect();
+        return { top, right, bottom, left };
+      };
+      return {
+        snackbar: rect(".snackbar"),
+        notificationDock: rect("#notifications"),
+        actionDock: rect(".match-action-dock"),
+        buttons: ["[data-action]", "[data-dismiss]"].map(selector => rect(`#notifications ${selector}`)),
+        matchActions: ["#next", "#quit"].map(selector => rect(selector)),
+        viewportHeight: window.innerHeight
+      };
+    });
+    for (const [index, button] of [...bounds.buttons, ...bounds.matchActions].entries()) {
+      expect(button.top).toBeGreaterThanOrEqual(0);
+      expect(button.bottom, `button ${index} at ${width}x${height}: ${JSON.stringify(bounds)}`).toBeLessThanOrEqual(height);
+      expect(button.right).toBeLessThanOrEqual(width);
+    }
+    for (const button of bounds.buttons) {
+      expect(button.top).toBeGreaterThanOrEqual(bounds.snackbar.top);
+      expect(button.bottom).toBeLessThanOrEqual(bounds.snackbar.bottom);
+    }
+    for (const button of bounds.matchActions) {
+      const overlapsSnackbar = button.left < bounds.snackbar.right && button.right > bounds.snackbar.left &&
+        button.top < bounds.snackbar.bottom && button.bottom > bounds.snackbar.top;
+      expect(overlapsSnackbar).toBe(false);
+    }
+    await undo.click({ trial: true });
+    await dismiss.click({ trial: true });
+    await next.click({ trial: true });
+    await quit.click({ trial: true });
+  }
+});
+
+test("[REQ-UI-021] safe-area insets are reserved at the outer app edges", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.addStyleTag({ content: ":root { --safe-area-top: 47px; --safe-area-right: 16px; --safe-area-bottom: 34px; --safe-area-left: 16px; }" });
+
+  const sectionPadding = async () => page.evaluate(() => {
+    const padding = (selector: string) => {
+      const style = getComputedStyle(document.querySelector<HTMLElement>(selector)!);
+      return { top: style.paddingTop, right: style.paddingRight, bottom: style.paddingBottom, left: style.paddingLeft };
+    };
+    return {
+      header: padding("header"),
+      main: padding("main"),
+      footer: padding("footer"),
+      actionDock: padding(".action-dock"),
+      notificationDock: padding("#notifications")
+    };
+  });
+
+  await expect.poll(async () => (await sectionPadding()).header.top).toBe("59px");
+  let padding = await sectionPadding();
+  expect(padding.header.bottom).toBe("12px");
+  expect(padding.header.right).toBe("28px");
+  expect(padding.header.left).toBe("28px");
+  expect(padding.main.top).toBe("12px");
+  expect(padding.main.bottom).toBe("12px");
+  expect(padding.main.right).toBe("28px");
+  expect(padding.main.left).toBe("28px");
+  expect(padding.footer.top).toBe("12px");
+  expect(padding.footer.bottom).toBe("12px");
+  expect(padding.footer.right).toBe("28px");
+  expect(padding.footer.left).toBe("28px");
+  expect(padding.actionDock.bottom).toBe("34px");
+
+  await page.locator(".snackbar").evaluate((bar: HTMLElement) => { bar.hidden = false; });
+  padding = await sectionPadding();
+  expect(padding.footer.bottom).toBe("12px");
+  expect(padding.actionDock.bottom).toBe("0px");
+  expect(padding.notificationDock.bottom).toBe("42px");
+  expect(padding.notificationDock.right).toBe("28px");
+  expect(padding.notificationDock.left).toBe("28px");
+});
+
+test("[REQ-UI-022] mobile controls use dark native styling and manipulation gestures", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+
+  const styles = await page.evaluate(() => ({
+    colorScheme: getComputedStyle(document.documentElement).colorScheme,
+    textSizeAdjust: getComputedStyle(document.documentElement).textSizeAdjust,
+    tapHighlight: getComputedStyle(document.documentElement).webkitTapHighlightColor,
+    buttonTouchAction: getComputedStyle(document.querySelector<HTMLElement>("#quick-start")!).touchAction,
+    choiceTouchAction: getComputedStyle(document.querySelector<HTMLElement>(".choice-card")!).touchAction,
+    summaryTouchAction: getComputedStyle(document.querySelector<HTMLElement>("summary")!).touchAction
+  }));
+
+  expect(styles.colorScheme).toBe("dark");
+  expect(styles.textSizeAdjust).toBe("100%");
+  expect(styles.tapHighlight).toBe("rgba(0, 0, 0, 0)");
+  expect(styles.buttonTouchAction).toBe("manipulation");
+  expect(styles.choiceTouchAction).toBe("manipulation");
+  expect(styles.summaryTouchAction).toBe("manipulation");
+});
+
+test("[REQ-UI-023] touch targets stay large and the narrow match layout fits 320px", async ({ page }) => {
+  await mockBudokonDraw(page);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/");
+  await page.getByText("Classic Battle", { exact: true }).click();
+  await page.locator("#continue-setup").click();
+  await page.locator(".footer-settings").evaluate((details: HTMLDetailsElement) => { details.open = true; });
+  await page.setViewportSize({ width: 320, height: 640 });
+
+  const notificationDuration = page.locator("#notice-duration");
+  const notificationDurationHasTouchTarget = await notificationDuration.evaluate(element => element.classList.contains("touch-target"));
+  const notificationDurationHeight = await notificationDuration.evaluate(element => element.getBoundingClientRect().height);
+  const setupEditHeight = await page.locator(".setup-change").evaluate(element => element.getBoundingClientRect().height);
+  const footerHintHeight = await page.locator(".footer-hint").evaluate(element => element.getBoundingClientRect().height);
+  await page.locator(".footer-settings").evaluate((details: HTMLDetailsElement) => { details.open = false; });
+
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.getByText("Absolute", { exact: true }).click();
+  await page.locator("#continue-setup").click();
+  await page.getByText("Quick", { exact: true }).click();
+  await page.locator("#start").click();
+  await page.locator('[data-stat="power"]').click();
+  await expect(page.locator("#next")).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 640 });
+
+  const mobileLayout = await page.evaluate(() => {
+    const rectHeight = (selector: string) => document.querySelector<HTMLElement>(selector)!.getBoundingClientRect().height;
+    const buttonLabels = Array.from(document.querySelectorAll<HTMLElement>(".game-actions > button > span:first-child"), label => {
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      return range.getClientRects().length;
+    });
+    return {
+      utilityHeight: rectHeight(".game-actions .utility-button"),
+      actionHeights: Array.from(document.querySelectorAll<HTMLElement>(".game-actions > button"), button => button.getBoundingClientRect().height),
+      summaryHeights: Array.from(document.querySelectorAll<HTMLElement>("summary"), summary => summary.getBoundingClientRect().height),
+      rarityFontSize: getComputedStyle(document.querySelector<HTMLElement>(".fighter-summary .rarity")!).fontSize,
+      rarityOverflows: (() => {
+        const rarity = document.querySelector<HTMLElement>(".fighter-summary .rarity")!;
+        return rarity.scrollWidth > rarity.clientWidth;
+      })(),
+      buttonLabels,
+      documentWidth: document.documentElement.scrollWidth,
+      bodyWidth: document.body.scrollWidth,
+      viewportWidth: window.innerWidth
+    };
+  });
+
+  expect(notificationDurationHasTouchTarget).toBe(true);
+  expect(notificationDurationHeight).toBeGreaterThanOrEqual(44);
+  expect(setupEditHeight).toBeGreaterThanOrEqual(44);
+  expect(footerHintHeight).toBeGreaterThanOrEqual(44);
+  expect(mobileLayout.utilityHeight).toBeGreaterThanOrEqual(44);
+  expect(mobileLayout.actionHeights.every(height => height >= 44)).toBe(true);
+  expect(mobileLayout.summaryHeights.every(height => height >= 44)).toBe(true);
+  expect(Number.parseFloat(mobileLayout.rarityFontSize)).toBeGreaterThanOrEqual(12);
+  expect(mobileLayout.rarityOverflows).toBe(false);
+  expect(mobileLayout.buttonLabels, JSON.stringify(mobileLayout)).toEqual([1, 1, 1]);
+  expect(mobileLayout.documentWidth).toBeLessThanOrEqual(mobileLayout.viewportWidth);
+  expect(mobileLayout.bodyWidth).toBeLessThanOrEqual(mobileLayout.viewportWidth);
+});
+
+test("[REQ-UI-024] forced-colors mode distinguishes earned and active states", async ({ page }) => {
+  await mockBudokonDraw(page);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/");
+  await page.getByText("Classic Battle", { exact: true }).click();
+  await page.locator("#continue-setup").click();
+  await page.emulateMedia({ forcedColors: "active" });
+
+  const progressColors = await page.evaluate(() => {
+    const color = (selector: string) => {
+      const segment = document.querySelector<HTMLElement>(selector)!;
+      const style = getComputedStyle(segment);
+      return { background: style.backgroundColor, border: style.borderColor, adjustment: style.forcedColorAdjust };
+    };
+    return {
+      empty: color(".setup-progress-segment:not(.is-complete):not(.is-current)"),
+      complete: color(".setup-progress-segment.is-complete"),
+      current: color(".setup-progress-segment.is-current")
+    };
+  });
+  expect(progressColors.complete.background).not.toBe(progressColors.empty.background);
+  expect(progressColors.current.background).not.toBe(progressColors.empty.background);
+  expect(progressColors.complete.border).not.toBe(progressColors.empty.border);
+  expect(progressColors.current.border).not.toBe(progressColors.empty.border);
+  expect(progressColors.empty.adjustment).toBe("none");
+
+  await page.getByText("Absolute", { exact: true }).click();
+  await page.locator("#continue-setup").click();
+  await page.getByText("Quick", { exact: true }).click();
+  await page.locator("#start").click();
+  await page.locator('[data-stat="power"]').click();
+  await expect(page.locator("#next")).toBeVisible();
+
+  const scoreColors = await page.evaluate(() => {
+    const earned = document.querySelector<HTMLElement>(".score-pip.earned")!;
+    const empty = document.querySelector<HTMLElement>(".score-pip:not(.earned)")!;
+    return {
+      earnedBackground: getComputedStyle(earned).backgroundColor,
+      emptyBackground: getComputedStyle(empty).backgroundColor,
+      earnedBorder: getComputedStyle(earned).borderColor,
+      emptyBorder: getComputedStyle(empty).borderColor,
+      adjustment: getComputedStyle(earned).forcedColorAdjust
+    };
+  });
+  expect(scoreColors.earnedBackground).not.toBe(scoreColors.emptyBackground);
+  expect(scoreColors.earnedBorder).not.toBe(scoreColors.emptyBorder);
+  expect(scoreColors.adjustment).toBe("none");
 });
 
 test("[REQ-GAME-023] summary and Quit keys keep native actions; Undo restores the match", async ({ page }) => {

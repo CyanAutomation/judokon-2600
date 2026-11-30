@@ -33,6 +33,11 @@ describe("installable web app manifest", () => {
     });
   });
 
+  it("uses a dark translucent iOS standalone status bar", async () => {
+    const html = await readFile(resolve(repositoryRoot, "index.html"), "utf8");
+    expect(html).toMatch(/<meta\s+name="apple-mobile-web-app-status-bar-style"\s+content="black-translucent"\s*\/>/);
+  });
+
   it("declares existing icon files whose PNG dimensions match their sizes", async () => {
     const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
     expect(manifest.icons).toEqual(expect.arrayContaining([
@@ -53,6 +58,26 @@ describe("installable web app manifest", () => {
       if (!declared) continue;
       const dimensions = readPngDimensions(await readFile(iconPath));
       expect(dimensions).toEqual({ width: Number(declared[1]), height: Number(declared[2]) });
+    }
+  });
+
+  it("declares existing narrow and wide screenshots with matching dimensions", async () => {
+    const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+    expect(manifest.screenshots).toEqual(expect.arrayContaining([
+      expect.objectContaining({ src: "/quick-start-mobile.png", sizes: "360x769", type: "image/png", form_factor: "narrow" }),
+      expect.objectContaining({ src: "/match-result-desktop.png", sizes: "1280x720", type: "image/png", form_factor: "wide" })
+    ]));
+
+    for (const screenshot of manifest.screenshots) {
+      const screenshotPath = resolve(repositoryRoot, "public", screenshot.src.replace(/^\//, ""));
+      await expect(access(screenshotPath)).resolves.toBeUndefined();
+      const declared = /^([0-9]+)x([0-9]+)$/.exec(screenshot.sizes);
+      expect(declared, `${screenshot.src} must declare numeric pixel dimensions`).not.toBeNull();
+      if (!declared) continue;
+      const dimensions = readPngDimensions(await readFile(screenshotPath));
+      expect(dimensions).toEqual({ width: Number(declared[1]), height: Number(declared[2]) });
+      expect(["narrow", "wide"]).toContain(screenshot.form_factor);
+      expect(screenshot.type).toBe("image/png");
     }
   });
 });

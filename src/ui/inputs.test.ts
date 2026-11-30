@@ -94,6 +94,7 @@ describe("inputs", () => {
       expect(selected?.disabled).toBe(false);
       expect(selected?.classList.contains("control")).toBe(true);
       expect(selected?.classList.contains("control--choice")).toBe(true);
+      expect(selected?.classList.contains("touch-target")).toBe(true);
       expect(selected?.getAttribute("aria-pressed")).toBe("true");
       expect(selected?.hasAttribute("aria-current")).toBe(false);
       expect(selected?.textContent).not.toContain("Strongest");
@@ -117,6 +118,7 @@ describe("inputs", () => {
         + utilityButton("copy", "Copy");
 
       expect(root.querySelector<HTMLButtonElement>("#sound-on")?.getAttribute("aria-pressed")).toBe("true");
+      expect(root.querySelector<HTMLButtonElement>("#sound-on")?.classList.contains("touch-target")).toBe(true);
       expect(root.querySelector<HTMLButtonElement>("#sound-off")?.getAttribute("aria-pressed")).toBe("false");
       expect(root.querySelector<HTMLButtonElement>("#copy")?.hasAttribute("aria-pressed")).toBe(false);
     });
