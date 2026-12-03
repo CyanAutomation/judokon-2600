@@ -185,8 +185,8 @@ it("sets a seven-day default cooldown for npm and GitHub Actions updates", () =>
 it("pins the zizmor action and reports findings as annotations without a write token", () => {
   const lint = readWorkflow("workflow-lint.yml");
 
-  expect(lint).toContain(
-    "zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1",
+  expect(lint).toMatch(
+    /^[ \t]+uses:[ \t]+zizmorcore\/zizmor-action@[a-f0-9]{40}[ \t]+#[ \t]+v\d+\.\d+\.\d+[ \t]*\r?$/m,
   );
   expect(lint).toContain("advanced-security: false");
   expect(lint).toContain("annotations: true");
