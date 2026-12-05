@@ -31,6 +31,10 @@ async function expectNoPageOverflow(page: Page): Promise<void> {
 }
 
 test("an iPhone player can finish a Quick match and replay by touch", async ({ page, browserName, hasTouch }, info) => {
+  expect(browserName, "The iPhone smoke project must run in WebKit").toBe("webkit");
+  expect(hasTouch, "The iPhone smoke project must enable touch").toBe(true);
+  expect(page.viewportSize()?.width ?? Number.POSITIVE_INFINITY, "The iPhone smoke project needs a viewport narrower than 450 CSS pixels").toBeLessThan(450);
+
   await mockBudokonDraw(page);
   // Fix only the generated replay seed. Every screen and transition remains
   // real, with the ordinary Budokon simulator choosing the synthetic fighters.
@@ -40,10 +44,6 @@ test("an iPhone player can finish a Quick match and replay by touch", async ({ p
   // Dojo notes are optional and outside the core match path; no live API needed.
   await page.route("**/api/tactical-assessment", (route) => route.fulfill({ status: 503, json: {} }));
   await page.goto("/");
-
-  expect(browserName).toBe("webkit");
-  expect(hasTouch).toBe(true);
-  expect(page.viewportSize()!.width).toBeLessThan(450);
 
   const quickStart = page.getByRole("button", { name: "Quick start" });
   const battle = page.locator(".battle-layout");
