@@ -145,7 +145,15 @@ describe("renderApp", () => {
     expect(sound?.textContent).toContain("Sound: Off");
     expect(sound?.getAttribute("aria-pressed")).toBe("false");
     expect(root.querySelector(".footer-settings")).toBeNull();
-    expect(root.querySelector(".game-actions #sound-enabled")).toBe(sound);
+    expect(root.querySelector(".game-actions")).toBeNull();
+    const options = root.querySelector<HTMLDetailsElement>("details.match-options");
+    expect(options?.open).toBe(false);
+    expect(options?.querySelector("summary")?.textContent).toBe("Match options");
+    expect(options?.querySelector("#sound-enabled")).toBe(sound);
+    expect(options?.querySelector("#quit")?.textContent).toContain("Quit match");
+    options!.open = true;
+    renderApp(root, createMockGameState({ match: createMockMatch() }));
+    expect(root.querySelector<HTMLDetailsElement>("details.match-options")?.open).toBe(true);
     expect(root.querySelector("main.match-main")).not.toBeNull();
     expect(root.querySelector(".match-footer #sound-enabled")).toBeNull();
   });

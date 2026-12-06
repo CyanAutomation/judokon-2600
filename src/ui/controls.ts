@@ -11,4 +11,4 @@ export { actionButton, actionGroup, shortcutHint, primaryButton, quietButton } f
 export { type ButtonChoiceConfig, buttonChoice, utilityButton, radioChoice } from "./inputs";
 
 // Re-export container components
-export { actionRow, badge, definitionList, disclosure, valueList, surface, terminalMenu } from "./containers";
+export { actionDisclosure, actionRow, badge, definitionList, disclosure, valueList, surface, terminalMenu } from "./containers";

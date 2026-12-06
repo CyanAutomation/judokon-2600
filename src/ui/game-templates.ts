@@ -5,11 +5,11 @@
  */
 
 import { STAT_KEYS, type StatKey } from "../api/types";
-import { actionRow, buttonChoice, type ButtonChoiceConfig, disclosure, primaryButton, quietButton, surface, utilityButton } from "./controls";
+import { actionDisclosure, actionRow, buttonChoice, type ButtonChoiceConfig, disclosure, primaryButton, quietButton, surface, utilityButton } from "./controls";
 import { type Match, type MatchResult, rankedStats, strongestStats } from "../game/game";
 import { type GameState } from "../state";
 import { labels, type Helpers } from "./helpers";
-import { matchOutcomeCopy, pointRule, roundOutcomeCopy } from "./constants";
+import { matchOutcomeCopy, roundOutcomeCopy } from "./constants";
 import { escapeHtml as esc } from "./utils/escapeHtml";
 import { championProgress, matchBreakdownContent, matchTakeaway } from "./match-templates";
 import { fighterCard } from "./fighterCard";
@@ -108,14 +108,18 @@ function commitment(state: GameState): string {
   return surface("section", "commitment", "Opponent thinking", `<span class="block-cursor" aria-hidden="true">█</span><div><strong>Opponent is sizing you up…</strong><p>Let’s see how your ${labels[state.pendingStat as StatKey]} stacks up.</p></div>`, { ariaLive: "polite" });
 }
 
+function matchUtilityActions(quitLabel: string): string {
+  const soundEnabled = getSoundEnabled();
+  const sound = utilityButton("sound-enabled", `Sound: ${soundEnabled ? "On" : "Off"}`, soundEnabled);
+  return `${sound}${quietButton("quit", quitLabel, "Esc / Q")}`;
+}
+
 function matchActions(m: Match, state: GameState): string {
   const action = m.phase === "awaitingNext"
     ? primaryButton("next", "Next round", "Enter", state.busy)
     : m.phase === "matchOver" ? primaryButton("replay", "Replay match", "Enter") : "";
   const quitLabel = m.phase === "matchOver" ? "Change settings" : "Quit match";
-  const soundEnabled = getSoundEnabled();
-  const sound = utilityButton("sound-enabled", `Sound: ${soundEnabled ? "On" : "Off"}`, soundEnabled);
-  return `<span class="match-action-home" hidden></span>${actionRow("Match actions", `${action}${sound}${quietButton("quit", quitLabel, "Esc / Q")}`, `game-actions${m.phase === "matchOver" ? " game-actions--complete" : ""}`, true)}`;
+  return `<span class="match-action-home" hidden></span>${actionRow("Match actions", `${action}${matchUtilityActions(quitLabel)}`, `game-actions${m.phase === "matchOver" ? " game-actions--complete" : ""}`, true)}`;
 }
 
 function replayTools(state: GameState): string {
@@ -125,7 +129,7 @@ function replayTools(state: GameState): string {
 function decisionArea(m: Match, state: GameState): string {
   const scout = state.result ? "" : `<aside class="scout-report" aria-label="Opponent intel"><p><span class="eyebrow">Opponent top two stats</span><strong>${rankedStats(m.opponent).slice(0, 2).map(stat => labels[stat]).join(" / ")}</strong></p>${disclosure("Scouting tip", "<p>Use this as a guide; the opponent’s exact values appear after your pick.</p>", "scout-tip")}</aside>`;
   const glossary = disclosure("What do these stats mean?", "<dl><dt>Kumi-kata</dt><dd>Grip fighting</dd><dt>Ne-waza</dt><dd>Ground work</dd></dl>", "stat-glossary reference-disclosure");
-  const decisionGuide = `<p class="decision-guide">Pick one of your judoka’s stats. ${pointRule}</p>`;
+  const decisionGuide = `<p class="decision-guide">Higher stat wins the point.</p>`;
   return `<section class="round-decision" aria-labelledby="decision-heading"><h2 id="decision-heading" class="decision-heading">Choose a stat</h2>${scout}${decisionGuide}${statChoices(m, state)}${glossary}</section>`;
 }
 
@@ -145,7 +149,7 @@ function supportingDetails(m: Match, state: GameState, helpers: Helpers): string
 }
 
 function selectingContent(m: Match, state: GameState, helpers: Helpers): string {
-  return `<section class="battle-primary" aria-label="Round play">${scoreboard(m, state.result)}${decisionArea(m, state)}${commitment(state)}${matchActions(m, state)}</section>${matchDetails(m, state, helpers)}${supportingDetails(m, state, helpers)}`;
+  return `<section class="battle-primary" aria-label="Round play">${scoreboard(m, state.result)}${decisionArea(m, state)}${commitment(state)}${actionDisclosure("Match options", matchUtilityActions("Quit match"), "match-options")}</section>${matchDetails(m, state, helpers)}${supportingDetails(m, state, helpers)}`;
 }
 
 function nextRoundContent(m: Match, state: GameState, helpers: Helpers): string {

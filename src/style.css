@@ -604,6 +604,11 @@ summary:focus-visible,
 .stat-glossary dt { color: var(--color-text); font-weight: 700; }
 .stat-glossary dd { margin: 0; color: var(--color-subtle); }
 
+@media (max-width: 560px) {
+  .decision-guide { font-size: .875rem; }
+  .scout-report { margin-block: var(--space-2); }
+}
+
 @media (min-width: 701px) {
   /* The primary match flow owns the scoreboard and choices, so give it the full desktop row. */
   .game-actions { justify-content: flex-start; }
@@ -750,6 +755,17 @@ summary:focus-visible,
 .disclosure[open] > summary::after { content: "−"; }
 .disclosure-content { min-width: 0; padding: .25rem .65rem .65rem; border-top: var(--border); }
 .disclosure-content > ol { margin-block: var(--space-2) 0; }
+.action-disclosure { min-width: 0; margin: 0; }
+.action-disclosure > summary {
+  min-block-size: var(--touch-target-min-size);
+  min-inline-size: var(--touch-target-min-size);
+  color: var(--color-muted);
+}
+.action-disclosure .action-disclosure__controls { flex-wrap: wrap; }
+.action-disclosure__controls > button {
+  flex: 1 1 auto;
+  min-inline-size: var(--touch-target-min-size);
+}
 .match-breakdown { display: grid; grid-column: 1 / -1; gap: var(--space-2); }
 .post-match-summary { display: grid; gap: 0; min-width: 0; }
 .match-breakdown .match-summary,
