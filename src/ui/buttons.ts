@@ -15,6 +15,7 @@ export type ActionButtonVariant = "primary" | "quiet";
 export type ActionButtonOptions = {
   type?: "button" | "submit" | "reset";
   value?: string;
+  describedBy?: string;
 };
 
 /** Shared action button primitive with a consistent accessible shortcut hint. */
@@ -29,7 +30,8 @@ export function actionButton(
   const classes = `control control--${variant} action-button touch-target${variant === "primary" ? " primary-action" : " quiet"}`;
   const hint = shortcut ? shortcutHint(shortcut) : "";
   const value = options.value === undefined ? "" : ` value="${escapeHtml(options.value)}"`;
-  return `<button type="${options.type ?? "button"}"${value} class="${classes}" id="${escapeHtml(id)}" ${disabled ? "disabled" : ""}><span>${escapeHtml(label)}</span>${hint}</button>`;
+  const description = options.describedBy ? ` aria-describedby="${escapeHtml(options.describedBy)}"` : "";
+  return `<button type="${options.type ?? "button"}"${value}${description} class="${classes}" id="${escapeHtml(id)}" ${disabled ? "disabled" : ""}><span>${escapeHtml(label)}</span>${hint}</button>`;
 }
 
 /** Shared wrapper for related actions. */

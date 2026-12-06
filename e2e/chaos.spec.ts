@@ -13,7 +13,7 @@ test("development chaos transport fails once, recovers locally, and never calls 
   await expect.poll(() => consoleMessages.some(message => message.includes("fault profile '503-once' is active")))
     .toBe(true);
 
-  const quickStart = page.getByRole("button", { name: "Quick start" });
+  const quickStart = page.getByRole("button", { name: "Play now" });
   await quickStart.click();
   await expect(page.locator(".intro-status")).toContainText("temporarily unavailable (HTTP 503)");
   await quickStart.click();

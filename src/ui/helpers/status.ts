@@ -16,7 +16,7 @@ export function status(state: GameState): string {
   if (state.errorMessage) return `>> ${state.errorMessage}`;
   if (!state.match) {
     const prompts = {
-      mode: ">> Choose a mode, then Continue.",
+      mode: ">> Play now or customise your match.",
       division: ">> Choose a division, then Continue.",
       weight: ">> Choose a weight class, then Continue.",
       length: ">> Choose a match length, then Start match.",

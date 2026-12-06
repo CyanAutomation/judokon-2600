@@ -474,14 +474,14 @@ test("[REQ-GAME-023] summary and Quit keys keep native actions; Undo restores th
   await expect(page.locator("#next")).toBeVisible();
 });
 
-test("[REQ-UI-025] Quick start opens the default match and its glossary and history are useful", async ({ page }) => {
+test("[REQ-UI-025] Play now opens the default match and its glossary and history are useful", async ({ page }) => {
   await mockBudokonDraw(page);
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/");
   await expect(page.getByRole("group", { name: "Choose game mode" })).toBeVisible();
   await expect(page.locator("#intro-title")).toHaveText("Step into the judoka circuit.");
   await expect(page.locator("#intro-title br")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Quick start" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Play now" })).toBeVisible();
   await page.screenshot({ path: "docs/assets/review/quick-start-desktop.png", fullPage: true });
 
   await page.setViewportSize({ width: 360, height: 720 });
@@ -489,7 +489,7 @@ test("[REQ-UI-025] Quick start opens the default match and its glossary and hist
   const drawResponse = page.waitForResponse(response =>
     response.url() === "https://budokon.scheimann.workers.dev/v1/draw" && response.request().method() === "POST"
   );
-  await page.getByRole("button", { name: "Quick start" }).click();
+  await page.getByRole("button", { name: "Play now" }).click();
   await expect(page.getByRole("heading", { name: "Choose a stat" })).toBeVisible();
   const { judoka: drawn } = await (await drawResponse).json() as {
     judoka: { firstname: string; surname: string; stats: Record<string, number> }[];
@@ -553,7 +553,7 @@ test("[REQ-PWA-029] production registers the service worker and keeps the app sh
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole("group", { name: "Choose game mode" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Quick start" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Play now" })).toBeVisible();
   await page.getByText("Game settings", { exact: true }).click();
   const notificationDuration = page.getByLabel("Notification duration");
   await expect(notificationDuration).toBeVisible();
@@ -585,7 +585,7 @@ test("[REQ-UI-030] an offline match draw explains how to reconnect and can be re
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
 
   await context.setOffline(true);
-  await page.getByRole("button", { name: "Quick start" }).click();
+  await page.getByRole("button", { name: "Play now" }).click();
   await expect(page.locator(".intro-status")).toContainText("You're offline. Reconnect to start a match.");
   await expect(page.locator("[data-game-status]")).toHaveAttribute("aria-live", "polite");
   await expect(page.locator("[data-game-status]")).toHaveText(">> You're offline. Reconnect to start a match.");
@@ -594,7 +594,7 @@ test("[REQ-UI-030] an offline match draw explains how to reconnect and can be re
   await context.setOffline(false);
   await expect(page.locator(".intro-status")).toContainText("You're back online. You can retry your match.");
   await expect(page.locator("[data-game-status]")).toHaveText(">> You're back online. You can retry your match.");
-  await page.getByRole("button", { name: "Quick start" }).click();
+  await page.getByRole("button", { name: "Play now" }).click();
   await expect(page.getByRole("heading", { name: "Choose a stat" })).toBeVisible();
 });
 
@@ -604,7 +604,7 @@ test("a temporary Budokon outage lets Quick Start succeed on retry", async ({ pa
   });
   await page.goto("/");
 
-  const quickStart = page.getByRole("button", { name: "Quick start" });
+  const quickStart = page.getByRole("button", { name: "Play now" });
   await quickStart.click();
   await expect(page.locator(".intro-status")).toContainText("temporarily unavailable (HTTP 503)");
   await expect(quickStart).toBeEnabled();
@@ -623,7 +623,7 @@ test("a delayed Budokon response keeps setup responsive without duplicating the 
   await mockBudokonDraw(page, { scenarios: [{ kind: "delay", delayMs: 250 }] });
   await page.goto("/");
 
-  const quickStart = page.getByRole("button", { name: "Quick start" });
+  const quickStart = page.getByRole("button", { name: "Play now" });
   await quickStart.click();
   await expect(page.locator(".intro-status")).toContainText("Putting your matchup together");
   await quickStart.click();
@@ -638,7 +638,7 @@ test("a malformed successful Budokon response does not poison a retry", async ({
   });
   await page.goto("/");
 
-  const quickStart = page.getByRole("button", { name: "Quick start" });
+  const quickStart = page.getByRole("button", { name: "Play now" });
   await quickStart.click();
   await expect(page.locator(".intro-status")).toContainText("Budokon API returned an invalid response");
 

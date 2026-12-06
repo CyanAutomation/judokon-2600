@@ -35,7 +35,7 @@ These IDs give the UI and game tests a stable link to observable product behavio
 | REQ-UI-021 | Late clipboard and tactical responses cannot notify a previous match; clipboard recovery and optional-service failures remain in their contextual disclosures. | [Notification plan](snackbar-plan.md) |
 | REQ-UI-022 | Stat choice labels, values, markers, and shortcuts remain inside their buttons at desktop and mobile widths. | [Keyboard controls](../README.md#gameplay) |
 | REQ-UI-024 | A status change, including a round result, is announced exactly once through a polite live region that survives app rerenders. | [Gameplay flow](../README.md#gameplay) |
-| REQ-UI-025 | Quick start begins a match from the selected setup while the full staged setup flow remains available. | [Setup and scoring](../README.md#gameplay) |
+| REQ-UI-025 | Play now begins a match from the selected setup while the full staged setup flow remains available. | [Setup and scoring](../README.md#gameplay) |
 | REQ-UI-026 | The stat glossary explains Kumi-kata as grip fighting and Ne-waza as ground work. | [Stat comparison](../README.md#gameplay) |
 | REQ-UI-027 | The intro hero heading is continuous text and wraps naturally without forcing a word onto its own line. | [Setup and scoring](../README.md#gameplay) |
 | REQ-PWA-028 | The manifest identifies the app and declares existing SVG and PNG icons with the correct sizes and separate any/maskable purposes. | [Install](../README.md#install) |

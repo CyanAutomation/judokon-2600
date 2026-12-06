@@ -23,14 +23,14 @@ Open [http://localhost:5173](http://localhost:5173) to play locally; `npm run de
 
 ### Setup and scoring
 
-Setup unfolds in four steps. **Quick start** uses the selected setup immediately (Classic, Absolute, and first-to-3 for a fresh profile); the four-step flow remains available for changing each option:
+**Play now** starts the advertised match in one tap (Classic, Open weight and first-to-3 for a fresh profile). Choose **Customise match** to change the division, optional weight class or match length:
 
 - Choose a mode: **Classic** or **Champion**.
 - Choose a division: **Absolute** open-weight or **Weight** class. Weight division offers the 14 catalogue classes `-48`, `-52`, `-57`, `-60`, `-63`, `-66`, `-70`, `-73`, `-78`, `-81`, `-90`, `-100`, `+78`, and `+100`.
 - Choose a match length: **Quick** (first-to-3), **Medium** (first-to-5), or **Long** (first-to-10).
 - Start the match. With no saved preferences, setup defaults to Classic, Absolute, Random weight class, and Quick (first-to-3).
 
-A selected stat is compared with the opponent's hidden value; the higher value earns a point. A match ends when a side reaches its target or after 25 rounds. Choose a setup option, then use **Continue** to confirm the mode and division; selecting a match length updates the target, and **Start match** begins the draw. On phones, match actions stay in a bottom row and supporting judoka and round details are collapsed until needed. On desktop, the match decision uses the full content width and judoka details are expanded by default.
+A selected stat is compared with the opponent's hidden value; the higher value earns a point. A match ends when a side reaches its target or after 25 rounds. Choose a mode, then use **Customise match** to see the division options. Use **Continue** to confirm the division; selecting a match length updates the target, and **Start match** begins the draw. On phones, match actions stay in a bottom row and supporting judoka and round details are collapsed until needed. On desktop, the match decision uses the full content width and judoka details are expanded by default.
 
 ### Keyboard controls
 
