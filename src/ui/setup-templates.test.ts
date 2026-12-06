@@ -150,9 +150,13 @@ describe("setup templates", () => {
     root.innerHTML = intro(state({ division: "weight", weight: "-73", setupStep: "weight" }));
     const panel = root.querySelector(".intro-mode-panel");
 
-    expect(panel?.querySelector("legend")?.textContent).toBe("Choose weight class");
-    expect(panel?.querySelector<HTMLSelectElement>("#weight-class")?.value).toBe("-73");
-    expect(panel?.querySelector("#confirm-weight")?.textContent).toContain("Continue");
+    const choices = panel?.querySelector("fieldset");
+    const continueButton = panel?.querySelector("#confirm-weight");
+
+    expect(choices?.querySelector("legend")?.textContent).toBe("Choose weight class");
+    expect(choices?.querySelector<HTMLSelectElement>("#weight-class")?.value).toBe("-73");
+    expect(continueButton?.textContent).toContain("Continue");
+    expect(continueButton?.closest("fieldset")).toBeNull();
     expect(panel?.querySelector("#start")).toBeNull();
   });
 

@@ -127,7 +127,7 @@ function setupPanel(state: GameState, helpers: Helpers): string {
       `<option value="random" ${state.weight === "random" ? "selected" : ""}>Random weight class</option>`,
       ...weights.map((weight) => `<option value="${weight}" ${state.weight === weight ? "selected" : ""}>${weight} kg</option>`)
     ].join("");
-    return `${setupContext(helpers, "Weight class")}${setupProgress(state, step)}${setupFieldsetComponent("Choose weight class", `<label class="weight-picker" for="weight-class"><span>Match by weight class</span><select id="weight-class">${options}</select></label>${setupAction(primaryButton("confirm-weight", "Continue", "Enter"))}`)}`;
+    return `${setupContext(helpers, "Weight class")}${setupProgress(state, step)}${setupFieldsetComponent("Choose weight class", `<label class="weight-picker" for="weight-class"><span>Match by weight class</span><select id="weight-class">${options}</select></label>`)}${setupAction(primaryButton("confirm-weight", "Continue", "Enter"))}`;
   }
 
   return `${setupContext(helpers, helpers.divisionLabel())}${setupProgress(state, step)}${setupFieldsetComponent("Choose match length", terminalMenu(lengthChoices(state, cursor), "Start match"))}<p class="setup-rule"><strong>${pointRule}</strong> ${tieRule}</p><p class="start-context">First to ${state.target} points</p>${setupAction(primaryButton("start", "Start match", "Enter", state.busy))}`;
