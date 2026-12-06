@@ -57,6 +57,11 @@ export function disclosure(summary: string, content: string, classes = "", ariaL
   return `<details class="${classNames}"${label}><summary>${escapeHtml(summary)}</summary><div class="disclosure-content">${content}</div></details>`;
 }
 
+/** Native in-flow disclosure for secondary controls that should not occupy a dock. */
+export function actionDisclosure(label: string, controls: string, classes = ""): string {
+  return disclosure(label, actionRow(label, controls, "action-disclosure__controls"), `action-disclosure ${classes}`);
+}
+
 /** Shared one-column menu shell for every staged setup decision. */
 export function terminalMenu(content: string, actionLabel = "Continue"): string {
   const action = escapeHtml(actionLabel);

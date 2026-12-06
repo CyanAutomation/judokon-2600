@@ -28,17 +28,17 @@ export default defineConfig({
     },
     {
       name: "iphone-compact",
-      testMatch: ["iphone-game-flow.spec.ts", "iphone-setup-flow.spec.ts"],
+      testMatch: ["iphone-game-flow.spec.ts", "iphone-setup-flow.spec.ts", "iphone-match-options.spec.ts"],
       use: { ...devices["iPhone SE (3rd gen)"], browserName: "webkit", serviceWorkers: "block" }
     },
     {
       name: "iphone-modern",
-      testMatch: ["iphone-game-flow.spec.ts", "iphone-setup-flow.spec.ts"],
+      testMatch: ["iphone-game-flow.spec.ts", "iphone-setup-flow.spec.ts", "iphone-match-options.spec.ts"],
       use: { ...devices["iPhone 15"], browserName: "webkit", serviceWorkers: "block" }
     },
     {
       name: "iphone-short",
-      testMatch: "iphone-setup-flow.spec.ts",
+      testMatch: ["iphone-setup-flow.spec.ts", "iphone-match-options.spec.ts"],
       use: { ...devices["iPhone SE (3rd gen)"], viewport: { width: 375, height: 570 }, browserName: "webkit", serviceWorkers: "block" }
     }
   ],

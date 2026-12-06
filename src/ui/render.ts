@@ -49,6 +49,7 @@ function generateSettings(state: GameState): string {
 export function renderApp(root: HTMLElement, state: GameState, onSeedDialogClose?: (returnValue: string) => void): void {
   const settingsOpen = root.querySelector<HTMLDetailsElement>(".footer-settings")?.open;
   const matchDetailsOpen = root.querySelector<HTMLDetailsElement>(".match-details")?.open;
+  const matchOptionsOpen = root.querySelector<HTMLDetailsElement>(".match-options")?.open;
   const helpers = createHelpers(state);
   const hint = generateHint(state);
   const mainClass = !state.match ? "intro-main" : "";
@@ -84,6 +85,10 @@ export function renderApp(root: HTMLElement, state: GameState, onSeedDialogClose
   if (settingsOpen) {
     const settings = root.querySelector<HTMLDetailsElement>(".footer-settings");
     if (settings) settings.open = true;
+  }
+  if (matchOptionsOpen) {
+    const matchOptions = root.querySelector<HTMLDetailsElement>(".match-options");
+    if (matchOptions) matchOptions.open = true;
   }
   layoutSetupActions(root);
   layoutMatchActions(root);

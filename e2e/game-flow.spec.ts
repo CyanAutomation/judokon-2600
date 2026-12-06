@@ -496,11 +496,17 @@ test("[REQ-UI-025] Play now opens the default match and its glossary and history
   };
   const [firstPlayer, firstOpponent, secondPlayer, secondOpponent] = drawn;
   await expect(page.locator(".scoreboard")).toContainText("First to 3");
+  const options = page.locator("details.match-options");
+  const optionsSummary = options.locator("summary");
+  await optionsSummary.focus();
+  await page.keyboard.press("Enter");
+  await expect(options).toHaveAttribute("open", "");
   const sound = page.locator("#sound-enabled");
   await expect(sound).toHaveAttribute("aria-pressed", "false");
   await sound.focus();
   await page.keyboard.press("Enter");
-  await expect(page.locator("#sound-enabled")).toHaveAttribute("aria-pressed", "true");
+  await expect(sound).toHaveAttribute("aria-pressed", "true");
+  await expect(sound).toBeFocused();
   await page.keyboard.press("Space");
   await expect(page.locator("#sound-enabled")).toHaveAttribute("aria-pressed", "false");
 
@@ -707,4 +713,21 @@ test("[REQ-PWA-032] Game settings trigger the available install prompt by keyboa
   await expect.poll(() => page.evaluate(() => (window as typeof window & { pwaPromptCalled: boolean }).pwaPromptCalled)).toBe(true);
   await expect(page.getByRole("button", { name: "Install app" })).toHaveCount(0);
   await expect.poll(() => page.locator(".footer-settings > summary").evaluate(summary => document.activeElement === summary)).toBe(true);
+});
+
+test("a keyboard player can quit and undo while Match options is closed", async ({ page }) => {
+  await mockBudokonDraw(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Play now" }).click();
+  const options = page.locator("details.match-options");
+  await expect(options).toBeVisible();
+  await expect(options).not.toHaveAttribute("open");
+  await page.keyboard.press("q");
+  const undo = page.getByRole("button", { name: "Undo quit" });
+  await expect(undo).toBeVisible();
+  await undo.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Choose a stat" })).toBeVisible();
+  await page.keyboard.press("1");
+  await expect(page.locator(".result-panel")).toBeVisible();
 });

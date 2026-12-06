@@ -55,6 +55,7 @@ it("[REQ-UI-004] presents two ranked opponent stats without showing their values
   const current = state({ match });
   const root = document.createElement("div");
   root.innerHTML = game(match, current, createHelpers(current));
+  expect(root.querySelector(".decision-guide")?.textContent).toBe("Higher stat wins the point.");
   const decision = root.querySelector('[aria-labelledby="decision-heading"]');
   const intel = root.querySelector('[aria-label="Opponent intel"]');
   const choices = root.querySelector('[aria-label="Stat selection"]');
@@ -121,7 +122,7 @@ it("[REQ-UI-011] shows both fighter cards after the decision without repeating t
   expect(Array.from(opponent?.querySelectorAll(".fighter-stat-value") ?? [], (value) => value.textContent))
     .toEqual(["??", "??", "??", "??", "??"]);
   expect(root.querySelector<HTMLDetailsElement>("details.match-details")?.open).toBe(false);
-  expect(root.querySelector('[aria-label="Match actions"]')?.classList.contains("action-row--mobile-sticky")).toBe(true);
+  expect(root.querySelector(".action-row--mobile-sticky")).toBeNull();
 });
 
 it("[REQ-UI-011] reveals the opponent's stat values after a player selection", () => {
