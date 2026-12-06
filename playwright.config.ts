@@ -3,7 +3,6 @@ import { env } from "node:process";
 
 export default defineConfig({
   testDir: "./e2e",
-  testMatch: "game-flow.spec.ts",
   timeout: 20_000,
   expect: { timeout: 5_000 },
   fullyParallel: true,
@@ -13,16 +12,29 @@ export default defineConfig({
   ],
   use: {
     baseURL: "http://127.0.0.1:4173",
-    launchOptions: env.PLAYWRIGHT_CHROMIUM_EXECUTABLE
-      ? { executablePath: env.PLAYWRIGHT_CHROMIUM_EXECUTABLE }
-      : undefined,
     trace: "retain-on-failure",
     screenshot: "only-on-failure"
   },
   projects: [
     {
       name: "chromium",
-      use: { ...devices["Desktop Chrome"] }
+      testMatch: "game-flow.spec.ts",
+      use: {
+        ...devices["Desktop Chrome"],
+        launchOptions: env.PLAYWRIGHT_CHROMIUM_EXECUTABLE
+          ? { executablePath: env.PLAYWRIGHT_CHROMIUM_EXECUTABLE }
+          : undefined
+      }
+    },
+    {
+      name: "iphone-compact",
+      testMatch: "iphone-game-flow.spec.ts",
+      use: { ...devices["iPhone SE (3rd gen)"], browserName: "webkit", serviceWorkers: "block" }
+    },
+    {
+      name: "iphone-modern",
+      testMatch: "iphone-game-flow.spec.ts",
+      use: { ...devices["iPhone 15"], browserName: "webkit", serviceWorkers: "block" }
     }
   ],
   webServer: {
