@@ -77,6 +77,7 @@ describe("setup templates", () => {
     const summary = root.querySelector("#" + play?.getAttribute("aria-describedby"));
     expect(summary?.textContent).toContain("Champion · -81 kg · First to 3");
     expect(root.querySelector("#continue-setup")?.textContent).toContain("Customise match");
+    expect(root.querySelector(".menu-help__touch")?.textContent).toContain("Use Customise match");
   });
 
   it("[REQ-UI-034] starts with game mode, explicit Continue, and Quick start", () => {

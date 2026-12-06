@@ -117,7 +117,7 @@ function setupPanel(state: GameState, helpers: Helpers): string {
     const hint = state.mode === "champion"
       ? "Keep your judoka and face a rotating line-up of opponents."
       : "Meet a fresh opponent every round.";
-    return `${setupProgress(state, step)}${setupFieldsetComponent("Choose game mode", `${terminalMenu(modeChoices(state, cursor))}<small>${hint}</small>`)}${setupAction(`${actionButton("quick-start", "Play now", "primary", false, undefined, { describedBy: "play-now-summary" })}${quietButton("continue-setup", "Customise match", "Enter")}`)}`;
+    return `${setupProgress(state, step)}${setupFieldsetComponent("Choose game mode", `${terminalMenu(modeChoices(state, cursor), "Customise match")}<small>${hint}</small>`)}${setupAction(`${actionButton("quick-start", "Play now", "primary", false, undefined, { describedBy: "play-now-summary" })}${quietButton("continue-setup", "Customise match", "Enter")}`)}`;
   }
   if (step === "division") {
     return `${setupContext(helpers)}${setupProgress(state, step)}${setupFieldsetComponent("Choose division", terminalMenu(divisionChoices(state, cursor)))}${setupAction(primaryButton("continue-setup", "Continue", "Enter"))}`;
