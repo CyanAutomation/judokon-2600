@@ -40,8 +40,8 @@
   },
   "dependencies": {
     "@a2ui/web_core": "0.16.1",
-    "@vercel/functions": "^3.11.3",
-    "@vercel/speed-insights": "^2.1.0"
+    "@vercel/functions": "^3.12.0",
+    "@vercel/speed-insights": "^2.1.1"
   },
   "overrides": {
     "glob": "14.0.2",
