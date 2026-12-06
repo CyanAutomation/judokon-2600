@@ -10,8 +10,8 @@ test("simulator mode starts Quick Start without requesting the live Budokon endp
 
   await page.goto("/");
   await expect(page.getByRole("group", { name: "Choose game mode" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Quick start" })).toBeVisible();
-  await page.getByRole("button", { name: "Quick start" }).click();
+  await expect(page.getByRole("button", { name: "Play now" })).toBeVisible();
+  await page.getByRole("button", { name: "Play now" }).click();
 
   await expect(page.getByRole("heading", { name: "Choose a stat" })).toBeVisible();
   expect(browserRequests).toEqual([]);

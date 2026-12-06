@@ -68,6 +68,18 @@ describe("setup templates", () => {
     expect(heading?.querySelector("br")).toBeNull();
   });
 
+  it("makes Play now the primary action and describes the current matchup", () => {
+    const root = document.createElement("div");
+    root.innerHTML = intro(state({ mode: "champion", division: "weight", weight: "-81" }));
+    const play = root.querySelector<HTMLButtonElement>("#quick-start");
+    expect(play?.textContent).toBe("Play now");
+    expect(play?.classList.contains("control--primary")).toBe(true);
+    const summary = root.querySelector("#" + play?.getAttribute("aria-describedby"));
+    expect(summary?.textContent).toContain("Champion · -81 kg · First to 3");
+    expect(root.querySelector("#continue-setup")?.textContent).toContain("Customise match");
+    expect(root.querySelector(".menu-help__touch")?.textContent).toContain("Use Customise match");
+  });
+
   it("[REQ-UI-034] starts with game mode, explicit Continue, and Quick start", () => {
     const current = state();
     const markup = intro(current);
@@ -138,9 +150,13 @@ describe("setup templates", () => {
     root.innerHTML = intro(state({ division: "weight", weight: "-73", setupStep: "weight" }));
     const panel = root.querySelector(".intro-mode-panel");
 
-    expect(panel?.querySelector("legend")?.textContent).toBe("Choose weight class");
-    expect(panel?.querySelector<HTMLSelectElement>("#weight-class")?.value).toBe("-73");
-    expect(panel?.querySelector("#confirm-weight")?.textContent).toContain("Continue");
+    const choices = panel?.querySelector("fieldset");
+    const continueButton = panel?.querySelector("#confirm-weight");
+
+    expect(choices?.querySelector("legend")?.textContent).toBe("Choose weight class");
+    expect(choices?.querySelector<HTMLSelectElement>("#weight-class")?.value).toBe("-73");
+    expect(continueButton?.textContent).toContain("Continue");
+    expect(continueButton?.closest("fieldset")).toBeNull();
     expect(panel?.querySelector("#start")).toBeNull();
   });
 
@@ -218,7 +234,8 @@ describe("setup templates", () => {
     const root = document.createElement("div");
     root.innerHTML = intro(state({ setupStep: "length", division: "weight", mode: "champion" }));
 
-    expect(root.querySelectorAll(".setup-context .setup-summary")).toHaveLength(2);
+    expect(root.querySelectorAll(".setup-summary")).toHaveLength(1);
+    expect(root.querySelector("#intro-title")?.textContent).toBe("Customise match");
     expect(root.querySelector(".setup-context [aria-label='Change game mode']")).not.toBeNull();
     expect(root.querySelector(".setup-context [aria-label='Change division']")).not.toBeNull();
     expect(root.querySelector(".intro-lede")).toBeNull();

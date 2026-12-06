@@ -16,7 +16,7 @@ describe("status", () => {
 
   it("[REQ-UI-034] prompts the player to make a choice and explicitly continue", () => {
     expect(status(createMockGameState({ match: null, setupStep: "mode" })))
-      .toBe(">> Choose a mode, then Continue.");
+      .toBe(">> Play now or customise your match.");
   });
 
   it.each([

@@ -4,12 +4,13 @@
  * HTML generation for game mode selection, division choice, weight class selection, and match length configuration.
  */
 
-import { actionGroup, primaryButton, quietButton, radioChoice, surface, terminalMenu, utilityButton } from "./controls";
+import { actionButton, actionGroup, primaryButton, quietButton, radioChoice, surface, terminalMenu, utilityButton } from "./controls";
 import { type GameState } from "../state";
 import { createHelpers, lengths, weights, type Helpers } from "./helpers";
 import { getSoundEnabled } from "./helpers/soundStorage";
 import { escapeHtml as esc } from "./utils/escapeHtml";
 import { modalDialogComponent, setupFieldsetComponent } from "./components/markup";
+import { editableSummary } from "./components/editable-summary";
 import { getNoticeDuration } from "./noticePreferences";
 import { status } from "./helpers/status";
 import { pointRule, tieRule } from "./constants";
@@ -86,13 +87,11 @@ function lengthChoices(state: GameState, cursor: number): string {
   })).join("");
 }
 
-function setupSummary(label: string, value: string, target: "mode" | "division"): string {
-  const accessibleLabel = target === "mode" ? "game mode" : "division";
-  return `<div class="setup-summary"><span>${esc(label)}: <strong>${esc(value)}</strong></span><button type="button" class="control control--quiet quiet setup-change touch-target" aria-label="Change ${accessibleLabel}" data-setup-step="${target}">Edit</button></div>`;
-}
-
-function setupContext(...summaries: string[]): string {
-  return `<div class="setup-context">${summaries.join("")}</div>`;
+function setupContext(helpers: Helpers, division?: string): string {
+  return editableSummary("Selected match settings", [
+    { label: "Game mode", value: helpers.modeLabel(), step: "mode" },
+    ...(division === undefined ? [] : [{ label: "Division", value: division, step: "division" }])
+  ]);
 }
 
 function setupAction(content: string): string {
@@ -118,20 +117,20 @@ function setupPanel(state: GameState, helpers: Helpers): string {
     const hint = state.mode === "champion"
       ? "Keep your judoka and face a rotating line-up of opponents."
       : "Meet a fresh opponent every round.";
-    return `${setupProgress(state, step)}${setupFieldsetComponent("Choose game mode", `${terminalMenu(modeChoices(state, cursor))}<small>${hint}</small>`)}${setupAction(`${quietButton("quick-start", "Quick start")}${primaryButton("continue-setup", "Continue", "Enter")}`)}`;
+    return `${setupProgress(state, step)}${setupFieldsetComponent("Choose game mode", `${terminalMenu(modeChoices(state, cursor), "Customise match")}<small>${hint}</small>`)}${setupAction(`${actionButton("quick-start", "Play now", "primary", false, undefined, { describedBy: "play-now-summary" })}${quietButton("continue-setup", "Customise match", "Enter")}`)}`;
   }
   if (step === "division") {
-    return `${setupContext(setupSummary("Game mode", helpers.modeLabel(), "mode"))}${setupProgress(state, step)}${setupFieldsetComponent("Choose division", terminalMenu(divisionChoices(state, cursor)))}${setupAction(primaryButton("continue-setup", "Continue", "Enter"))}`;
+    return `${setupContext(helpers)}${setupProgress(state, step)}${setupFieldsetComponent("Choose division", terminalMenu(divisionChoices(state, cursor)))}${setupAction(primaryButton("continue-setup", "Continue", "Enter"))}`;
   }
   if (step === "weight") {
     const options = [
       `<option value="random" ${state.weight === "random" ? "selected" : ""}>Random weight class</option>`,
       ...weights.map((weight) => `<option value="${weight}" ${state.weight === weight ? "selected" : ""}>${weight} kg</option>`)
     ].join("");
-    return `${setupContext(setupSummary("Game mode", helpers.modeLabel(), "mode"), setupSummary("Division", "Weight class", "division"))}${setupProgress(state, step)}${setupFieldsetComponent("Choose weight class", `<label class="weight-picker" for="weight-class"><span>Match by weight class</span><select id="weight-class">${options}</select></label>${setupAction(primaryButton("confirm-weight", "Continue", "Enter"))}`)}`;
+    return `${setupContext(helpers, "Weight class")}${setupProgress(state, step)}${setupFieldsetComponent("Choose weight class", `<label class="weight-picker" for="weight-class"><span>Match by weight class</span><select id="weight-class">${options}</select></label>`)}${setupAction(primaryButton("confirm-weight", "Continue", "Enter"))}`;
   }
 
-  return `${setupContext(setupSummary("Game mode", helpers.modeLabel(), "mode"), setupSummary("Division", helpers.divisionLabel(), "division"))}${setupProgress(state, step)}${setupFieldsetComponent("Choose match length", terminalMenu(lengthChoices(state, cursor), "Start match"))}<p class="setup-rule"><strong>${pointRule}</strong> ${tieRule}</p><p class="start-context">First to ${state.target} points</p>${setupAction(primaryButton("start", "Start match", "Enter", state.busy))}`;
+  return `${setupContext(helpers, helpers.divisionLabel())}${setupProgress(state, step)}${setupFieldsetComponent("Choose match length", terminalMenu(lengthChoices(state, cursor), "Start match"))}<p class="setup-rule"><strong>${pointRule}</strong> ${tieRule}</p><p class="start-context">First to ${state.target} points</p>${setupAction(primaryButton("start", "Start match", "Enter", state.busy))}`;
 }
 
 /**
@@ -141,8 +140,10 @@ export function intro(state: GameState): string {
   const helpers = createHelpers(state);
   const step = state.setupStep ?? "mode";
   const statusMessage = status(state);
-  const firstStepCopy = step === "mode"
-    ? `<p class="intro-lede">Pick a game mode, then choose one of your judoka’s stats each round. ${pointRule}</p><p class="intro-footnote">Your last setup will be waiting here next time.</p>`
+  const firstStep = step === "mode";
+  const description = firstStep
+    ? `<p id="play-now-summary" class="intro-lede">${esc(helpers.modeLabel())} · ${esc(state.division === "absolute" ? "Open weight" : helpers.divisionLabel())} · First to ${state.target}</p><p class="intro-footnote">Your last setup will be waiting here next time.</p>`
     : "";
-  return `<section class="intro" data-setup-step="${step}" aria-labelledby="intro-title"><div class="intro-copy"><p class="eyebrow">Choose your challenge</p><h1 id="intro-title">Step into the judoka circuit.</h1>${firstStepCopy}<p class="intro-status">${esc(statusMessage)}<span class="block-cursor" aria-hidden="true">█</span></p></div>${surface("section", "intro-mode-panel", "Match setup", `${helpers.eyebrow("Match setup")}${setupPanel(state, helpers)}`)}</section>`;
+  const feedback = state.busy || state.errorMessage ? " intro-status--feedback" : "";
+  return `<section class="intro" data-setup-step="${step}" aria-labelledby="intro-title"><div class="intro-copy">${firstStep ? '<p class="eyebrow">Choose your challenge</p>' : ""}<h1 id="intro-title">${firstStep ? "Step into the judoka circuit." : "Customise match"}</h1>${description}<p class="intro-status${feedback}">${esc(statusMessage)}<span class="block-cursor" aria-hidden="true">█</span></p></div>${surface("section", "intro-mode-panel", "Match setup", `${helpers.eyebrow("Match setup")}${setupPanel(state, helpers)}`)}</section>`;
 }

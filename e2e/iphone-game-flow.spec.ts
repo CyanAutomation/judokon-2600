@@ -1,34 +1,7 @@
-import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { mockBudokonDraw } from "./support/budokon";
 
-async function tapInView(target: Locator): Promise<void> {
-  await expect(target).toBeEnabled();
-  // Locator.tap() can scroll a control into view. Check geometry and hit testing
-  // first so the test cannot conceal a clipped control or an overlapping dock.
-  await expect.poll(() => target.evaluate((element) => {
-    const { left, top, right, bottom, width, height } = element.getBoundingClientRect();
-    const targetAtCentre = document.elementFromPoint(left + width / 2, top + height / 2);
-    return {
-      inViewport: left >= -1 && top >= -1 && right <= innerWidth + 1 && bottom <= innerHeight + 1,
-      unobstructed: targetAtCentre !== null && element.contains(targetAtCentre),
-      touchSize: width >= 44 && height >= 44
-    };
-  }), { message: "The player should be able to see and tap the whole control without auto-scrolling" })
-    .toEqual({ inViewport: true, unobstructed: true, touchSize: true });
-  await target.tap();
-}
-
-async function capture(page: Page, info: TestInfo, name: string): Promise<void> {
-  const path = info.outputPath(`${name}.png`);
-  await page.screenshot({ path, animations: "disabled" });
-  await info.attach(name, { path, contentType: "image/png" });
-}
-
-async function expectNoPageOverflow(page: Page): Promise<void> {
-  await expect.poll(() => page.evaluate(() =>
-    Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) <= innerWidth + 1
-  )).toBe(true);
-}
+import { capture, expectNoPageOverflow, tapInView } from "./support/mobile";
 
 test("an iPhone player can finish a Quick match and replay by touch", async ({ page, browserName, hasTouch }, info) => {
   expect(browserName, "The iPhone smoke project must run in WebKit").toBe("webkit");
@@ -45,7 +18,7 @@ test("an iPhone player can finish a Quick match and replay by touch", async ({ p
   await page.route("**/api/tactical-assessment", (route) => route.fulfill({ status: 503, json: {} }));
   await page.goto("/");
 
-  const quickStart = page.getByRole("button", { name: "Quick start" });
+  const quickStart = page.getByRole("button", { name: "Play now" });
   const battle = page.locator(".battle-layout");
   const selecting = page.getByRole("heading", { name: "Choose a stat" });
   const power = page.locator('[data-stat="power"]');
