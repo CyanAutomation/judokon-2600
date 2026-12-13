@@ -1,6 +1,7 @@
 import { STAT_KEYS, type Judoka, type StatKey } from "../api/types";
 import { isJudoka } from "../api/validation";
 import type { Match, MatchResult, Outcome, Phase } from "./game";
+import { isMatchTiming } from "./matchTiming";
 
 export interface SavedHistoryItem { outcome: Outcome; stat: StatKey; roundNumber: number; }
 export interface SavedMatch {
@@ -25,6 +26,7 @@ const matchSchema = {
   target: (v: unknown) => Number.isInteger(v),
   matchNumber: (v: unknown) => Number.isInteger(v),
   mode: (v: unknown) => v === "classic" || v === "champion",
+  timing: (v: unknown) => v === undefined || v === null || isMatchTiming(v),
   phase: (v: unknown) => typeof v === "string" && phases.has(v as Phase),
   winner: (v: unknown) => v === null || outcomes.has(v as Outcome),
   scores: (v: unknown) => {
@@ -45,6 +47,12 @@ function validateSchema(value: unknown, schema: Record<string, (v: unknown) => b
 
 function isMatch(value: unknown): value is Match {
   return validateSchema(value, matchSchema);
+}
+
+function normalizeMatch(value: Match): Match {
+  // Version 1 sessions predate timing metadata. Preserve them with unknown timing
+  // instead of inventing a start time or resetting an elapsed clock on reload.
+  return value.timing === undefined ? { ...value, timing: null } : value;
 }
 
 function isMatchOrNull(value: unknown): value is Match | null {
@@ -97,6 +105,11 @@ export function parseSavedMatch(value: string | null): SavedMatch | null {
   try {
     const parsed: unknown = JSON.parse(value);
     if (!validateSchema(parsed, savedMatchSchema)) return null;
-    return parsed as unknown as SavedMatch;
+    const saved = parsed as unknown as SavedMatch;
+    return {
+      ...saved,
+      match: saved.match ? normalizeMatch(saved.match) : null,
+      result: saved.result ? { ...saved.result, match: normalizeMatch(saved.result.match) } : null
+    };
   } catch { return null; }
 }
