@@ -1,6 +1,6 @@
 /** Timing metadata carried by a match and serialized with its API representation. */
 export interface MatchTiming {
-  /** ISO 8601 timestamp, or null when migrated from a session that predates timing. */
+  /** Canonical ISO 8601 UTC timestamp, or null when migrated from an older session. */
   startedAt: string | null;
   /** Set when gameplay reaches its terminal state. */
   endedAt: string | null;
@@ -65,7 +65,9 @@ export function isMatchTiming(value: unknown): value is MatchTiming {
 }
 
 function isTimestamp(value: unknown): value is string {
-  return typeof value === "string" && Number.isFinite(Date.parse(value));
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)) return false;
+  const timestamp = new Date(value);
+  return Number.isFinite(timestamp.getTime()) && timestamp.toISOString() === value;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
