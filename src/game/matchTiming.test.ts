@@ -39,6 +39,15 @@ describe("match timing primitives", () => {
   });
 
   it.each([
+    "Dec 13 2026",
+    "2026/12/13",
+    "2026-02-30T12:00:00.000Z",
+    "2026-12-13T12:00:00Z"
+  ])("rejects non-canonical or invalid timestamp %s", startedAt => {
+    expect(isMatchTiming({ startedAt, endedAt: null, timeLimitMs: null, playTimeMs: null })).toBe(false);
+  });
+
+  it.each([
     { startedAt: "not-a-date", endedAt: null, timeLimitMs: null, playTimeMs: null },
     { startedAt: "2026-12-13T12:00:00.000Z", endedAt: "2026-12-13T11:59:59.000Z", timeLimitMs: null, playTimeMs: null },
     { startedAt: "2026-12-13T12:00:00.000Z", endedAt: null, timeLimitMs: 0, playTimeMs: null },
