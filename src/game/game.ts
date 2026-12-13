@@ -1,4 +1,7 @@
 import { STAT_KEYS, type Judoka, type StatKey } from "../api/types.js";
+import { createMatchTiming, finishMatchTiming, isMatchTiming, type MatchTiming } from "./matchTiming.js";
+
+export type { MatchTiming } from "./matchTiming.js";
 
 export type Outcome = "player" | "opponent" | "draw";
 export type Phase = "selecting" | "awaitingNext" | "matchOver";
@@ -15,6 +18,8 @@ export interface Match {
   mode: GameMode;
   phase: Phase;
   winner: Winner;
+  /** Timing travels with the match state, including any API serialization of it. */
+  timing?: MatchTiming | null;
 }
 
 export interface MatchResult {
@@ -42,9 +47,18 @@ export interface MatchSummary {
   championRecord: { wins: number; losses: number; draws: number } | null;
 }
 
-export function createMatch(player: Judoka, opponent: Judoka, target: number, matchNumber = 1, scores = { player: 0, opponent: 0 }, mode: GameMode = "classic"): Match {
+export function createMatch(
+  player: Judoka,
+  opponent: Judoka,
+  target: number,
+  matchNumber = 1,
+  scores = { player: 0, opponent: 0 },
+  mode: GameMode = "classic",
+  timing: MatchTiming | null = createMatchTiming()
+): Match {
   if (!Number.isInteger(target) || target < 1) throw new Error("target must be a positive integer");
-  return { player, opponent, target, matchNumber, scores, mode, phase: "selecting", winner: null };
+  if (timing !== null && !isMatchTiming(timing)) throw new Error("timing must be valid match timing metadata");
+  return { player, opponent, target, matchNumber, scores, mode, phase: "selecting", winner: null, timing };
 }
 
 /** Returns every stat tied for a judoka's highest rating, in the displayed stat order. */
@@ -86,7 +100,13 @@ export function selectStat(match: Match, stat: StatKey): MatchResult {
     stat,
     playerValue,
     opponentValue,
-    match: { ...match, scores, phase: winner === null ? "awaitingNext" : "matchOver", winner }
+    match: {
+      ...match,
+      scores,
+      phase: winner === null ? "awaitingNext" : "matchOver",
+      winner,
+      timing: winner === null || !match.timing ? match.timing ?? null : finishMatchTiming(match.timing)
+    }
   };
 }
 
@@ -125,7 +145,7 @@ function calculateWinner(scores: { player: number; opponent: number }, target: n
 export function nextMatch(match: Match, nextPlayer: Judoka, nextOpponent: Judoka): Match {
   if (match.phase !== "awaitingNext") throw new Error("match is not ready for the next match");
   if (match.mode === "champion") return { ...match, opponent: nextOpponent, matchNumber: match.matchNumber + 1, phase: "selecting" };
-  return createMatch(nextPlayer, nextOpponent, match.target, match.matchNumber + 1, match.scores, "classic");
+  return createMatch(nextPlayer, nextOpponent, match.target, match.matchNumber + 1, match.scores, "classic", match.timing ?? null);
 }
 
 /**

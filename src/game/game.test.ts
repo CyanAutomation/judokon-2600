@@ -226,3 +226,30 @@ it("does not expose Champion-only progress for a Classic Battle", () => {
   expect(summary.championStreak).toBeNull();
   expect(summary.championRecord).toBeNull();
 });
+
+
+describe("match timing contract", () => {
+  const timing = {
+    startedAt: "2026-12-13T12:00:00.000Z",
+    endedAt: null,
+    timeLimitMs: 60_000,
+    playTimeMs: null
+  };
+
+  it("adds timing to created matches and serializes it with match results", () => {
+    const match = createMatch(player, opponent, 1, 1, { player: 0, opponent: 0 }, "classic", timing);
+    const result = selectStat(match, "power");
+
+    expect(match.timing).toEqual(timing);
+    expect(result.match.timing?.endedAt).not.toBeNull();
+    expect(JSON.parse(JSON.stringify(result)).match.timing).toEqual(result.match.timing);
+  });
+
+  it.each(["classic", "champion"] as const)("preserves timing across %s rounds", mode => {
+    const match = createMatch(player, opponent, 3, 1, { player: 0, opponent: 0 }, mode, timing);
+    const round = selectStat(match, "power").match;
+    const advanced = nextMatch(round, nextPlayer, nextOpponent);
+
+    expect(advanced.timing).toEqual(timing);
+  });
+});

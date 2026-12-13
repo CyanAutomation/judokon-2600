@@ -93,3 +93,28 @@ describe("saved matches", () => {
     });
   });
 });
+
+
+describe("match timing session compatibility", () => {
+  it("migrates version 1 matches without inventing timestamps", () => {
+    const legacy = JSON.parse(stringifySavedMatch(validSavedMatch)) as Record<string, unknown>;
+    delete (legacy.match as Record<string, unknown>).timing;
+    delete ((legacy.result as Record<string, unknown>).match as Record<string, unknown>).timing;
+
+    const parsed = parseSavedMatch(JSON.stringify(legacy));
+    expect(parsed?.match?.timing).toBeNull();
+    expect(parsed?.result?.match.timing).toBeNull();
+  });
+
+  it("rejects invalid match timing metadata", () => {
+    const invalid = JSON.parse(stringifySavedMatch(validSavedMatch)) as Record<string, unknown>;
+    (invalid.match as Record<string, unknown>).timing = {
+      startedAt: "2026-12-13T12:00:00.000Z",
+      endedAt: null,
+      timeLimitMs: -1,
+      playTimeMs: null
+    };
+
+    expect(parseSavedMatch(JSON.stringify(invalid))).toBeNull();
+  });
+});
