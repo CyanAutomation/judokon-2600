@@ -40,6 +40,12 @@ export function createMockMatch(overrides?: Partial<Match>): Match {
     matchNumber: 1,
     mode: "classic",
     winner: null,
+    timing: {
+      startedAt: "2026-12-13T12:00:00.000Z",
+      endedAt: null,
+      timeLimitMs: null,
+      playTimeMs: null
+    },
     ...overrides
   };
 }
