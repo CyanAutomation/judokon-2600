@@ -6,7 +6,6 @@ import { matchBreakdownContent } from "./ui/match-templates";
 import { mountDojoNotesA2uiIn } from "./ui/a2ui/dojoNotes";
 import { tacticalNotes } from "./ui/tacticalMessages";
 import { lengths } from "./ui/constants";
-import { injectSpeedInsights } from "@vercel/speed-insights";
 import { BudokonClient } from "./api/budokon";
 import type { RequestDiagnosticsSnapshot } from "./api/requestDiagnostics";
 import { createBudokonClient } from "budokon-transport";
@@ -100,9 +99,6 @@ if (savedMatch) {
 
 // Initialize audio system
 initAudio(getSoundEnabled());
-
-// Initialize Vercel Speed Insights
-injectSpeedInsights();
 
 function render(): void {
   renderApp(root, state, returnValue => {
