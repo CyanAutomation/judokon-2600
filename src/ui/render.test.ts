@@ -118,6 +118,16 @@ describe("renderApp", () => {
     expect(root.querySelector("#game-title")?.textContent).toBe("Round 4 match");
   });
 
+  it("marks the active game and match actions as the gameplay shortcut scope", () => {
+    const root = document.createElement("div");
+    renderApp(root, createMockGameState({ match: createMockMatch({ phase: "awaitingNext" }) }));
+
+    expect(root.querySelector("#game")?.getAttribute("data-keyboard-shortcut-scope")).toBe("gameplay");
+    expect(root.querySelector("#next")?.closest("[data-keyboard-shortcut-scope='gameplay']")).not.toBeNull();
+    expect(root.querySelector("#next")?.tagName).toBe("BUTTON");
+    expect(root.querySelector("#next")?.textContent).toContain("Next round");
+  });
+
   it("opens judoka details by default on desktop and preserves the player's choice on rerender", () => {
     vi.stubGlobal("matchMedia", () => ({ matches: true }));
     try {

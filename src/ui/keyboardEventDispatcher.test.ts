@@ -45,7 +45,7 @@ describe("handleGlobalKeyboardEvent", () => {
     expect(handlers.handleIntro).toHaveBeenCalledWith(event);
     expect(handlers.handleMatch).not.toHaveBeenCalled();
 
-    const matchEvent = createKeyboardEvent("z");
+    const matchEvent = createKeyboardEvent("q");
     const matchHandlers = actions();
     handleGlobalKeyboardEvent(
       matchEvent,
@@ -54,7 +54,44 @@ describe("handleGlobalKeyboardEvent", () => {
     );
 
     expect(matchHandlers.keyboardTick).not.toHaveBeenCalled();
-    expect(matchHandlers.handleMatch).toHaveBeenCalledWith(matchEvent);
+    expect(matchHandlers.handleMatch).not.toHaveBeenCalled();
     expect(matchHandlers.handleIntro).not.toHaveBeenCalled();
+  });
+
+  it("dispatches a bare character shortcut from the focused gameplay scope", () => {
+    const game = document.createElement("main");
+    game.setAttribute("data-keyboard-shortcut-scope", "gameplay");
+    const choice = document.createElement("input");
+    choice.className = "choice-input";
+    game.append(choice);
+    const event = createKeyboardEvent("h");
+    Object.defineProperty(event, "target", { value: choice });
+    const handlers = actions();
+
+    handleGlobalKeyboardEvent(event, createMockGameState(), handlers);
+
+    expect(handlers.keyboardTick).toHaveBeenCalledOnce();
+    expect(handlers.handleIntro).toHaveBeenCalledWith(event);
+    expect(handlers.handleMatch).not.toHaveBeenCalled();
+  });
+
+  it("dispatches an in-scope character shortcut to the active match", () => {
+    const game = document.createElement("main");
+    game.setAttribute("data-keyboard-shortcut-scope", "gameplay");
+    const choice = document.createElement("input");
+    choice.className = "choice-input";
+    game.append(choice);
+    const event = createKeyboardEvent("1");
+    Object.defineProperty(event, "target", { value: choice });
+    const handlers = actions();
+
+    handleGlobalKeyboardEvent(
+      event,
+      createMockGameState({ match: createMockMatch() }),
+      handlers
+    );
+
+    expect(handlers.handleMatch).toHaveBeenCalledWith(event);
+    expect(handlers.handleIntro).not.toHaveBeenCalled();
   });
 });

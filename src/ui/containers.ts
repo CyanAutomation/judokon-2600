@@ -5,6 +5,7 @@
  */
 
 import { escapeHtml } from "./utils/escapeHtml";
+import { keyboardShortcutScope, type KeyboardShortcutScope } from "./components/keyboard-shortcut-scope";
 
 export type DefinitionListItem = { label: string; value: string };
 export type ValueListItem = { label: string; value: string; className?: string; valueClassName?: string };
@@ -41,13 +42,19 @@ export function surface(tag: "aside" | "section", classes: string, label: string
   return `<${tag} class="surface panel ${escapeHtml(classes)}" aria-label="${escapeHtml(label)}"${liveRegion}>${content}</${tag}>`;
 }
 
+export type ActionRowOptions = {
+  mobileSticky?: boolean;
+  shortcutScope?: KeyboardShortcutScope;
+};
+
 /** Reusable semantic grouping for related actions, including mobile action docks. */
-export function actionRow(label: string, content: string, classes = "", mobileSticky = false): string {
-  const classNames = ["action-row", classes, ...(mobileSticky ? ["action-row--mobile-sticky"] : [])]
+export function actionRow(label: string, content: string, classes = "", options: ActionRowOptions = {}): string {
+  const classNames = ["action-row", classes, ...(options.mobileSticky ? ["action-row--mobile-sticky"] : [])]
     .filter(Boolean)
     .map(escapeHtml)
     .join(" ");
-  return `<div class="${classNames}" role="group" aria-label="${escapeHtml(label)}">${content}</div>`;
+  const shortcutScope = options.shortcutScope ? ` ${keyboardShortcutScope(options.shortcutScope)}` : "";
+  return `<div class="${classNames}" role="group" aria-label="${escapeHtml(label)}"${shortcutScope}>${content}</div>`;
 }
 
 /** Native collapsed disclosure for supporting content outside the primary task. */
