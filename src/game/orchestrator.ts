@@ -243,6 +243,7 @@ export async function next(state: GameState, match: Match, deps: OrchestratorDep
   } finally {
     state.busy = false;
     deps.render();
+    if (state.match) deps.onMatchReady?.();
   }
 }
 
@@ -388,6 +389,7 @@ export function clearAndExit(state: GameState, deps: OrchestratorDeps): void {
   clearSavedMatch();
   deps.render();
   deps.clearNotices?.();
+  document.querySelector<HTMLElement>(setupFocusTarget(state, "mode"))?.focus({ preventScroll: true });
 }
 
 /** Return to setup while offering a short undo window for the current run. */

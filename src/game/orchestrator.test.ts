@@ -123,6 +123,41 @@ describe("draw operation ordering", () => {
 describe("next-round draws", () => {
   beforeEach(() => sessionStorage.clear());
 
+  it("returns focus to gameplay after advancing to the next round", async () => {
+    const match = {
+      player: judoka("current-player"),
+      opponent: judoka("current-opponent"),
+      target: 3,
+      matchNumber: 1,
+      scores: { player: 1, opponent: 0 },
+      mode: "classic" as const,
+      phase: "awaitingNext" as const,
+      winner: null
+    };
+    const state = createGameState();
+    state.activeSeed = "focus-next-round";
+    state.match = match;
+    state.drawBuffer = [judoka("next-player"), judoka("next-opponent")];
+    const app = document.createElement("div");
+    app.id = "app";
+    document.body.append(app);
+    const render = vi.fn(() => {
+      app.innerHTML = '<main id="game" tabindex="-1" data-keyboard-shortcut-scope="gameplay"></main>';
+    });
+    const onMatchReady = () => app.querySelector<HTMLElement>("#game")?.focus();
+    const deps = { client: {}, render, onMatchReady } as unknown as OrchestratorDeps;
+
+    try {
+      await next(state, match, deps);
+
+      expect(state.match?.phase).toBe("selecting");
+      expect(document.activeElement).toBe(app.querySelector("#game"));
+      expect(render).toHaveBeenCalledTimes(2);
+    } finally {
+      app.remove();
+    }
+  });
+
   it("refills a one-fighter Classic buffer and advances and saves only once", async () => {
     const buffered = judoka("buffered");
     const replacements = Array.from({ length: 6 }, (_, index) => judoka(`replacement-${index}`));
@@ -409,6 +444,27 @@ describe("quit undo", () => {
 });
 
 describe("focus across game screen transitions", () => {
+  it("focuses the saved mode choice when returning to setup", () => {
+    const app = document.createElement("div");
+    app.id = "app";
+    document.body.append(app);
+    const state = createGameState();
+    state.mode = "champion";
+    const deps = {
+      client: {},
+      render: () => { app.innerHTML = '<input id="mode-classic"><input id="mode-champion">'; }
+    } as unknown as OrchestratorDeps;
+
+    try {
+      clearAndExit(state, deps);
+
+      expect(document.activeElement).toBe(app.querySelector("#mode-champion"));
+      expect(state.setupStep).toBe("mode");
+    } finally {
+      app.remove();
+    }
+  });
+
   it("restores focus into the new setup screen when clearing a focused snackbar", () => {
     const app = document.createElement("main");
     app.id = "app-under-test";
@@ -424,12 +480,12 @@ describe("focus across game screen transitions", () => {
 
       const deps = {
         client: {},
-        render: () => { app.innerHTML = '<button id="seed-button">Replay seed</button>'; },
+        render: () => { app.innerHTML = '<input id="mode-classic"><button id="seed-button">Replay seed</button>'; },
         clearNotices: () => notifications.clear()
       } as unknown as OrchestratorDeps;
       clearAndExit(createGameState(), deps);
 
-      expect(document.activeElement).toBe(app.querySelector("#seed-button"));
+      expect(document.activeElement).toBe(app.querySelector("#mode-classic"));
     } finally {
       notifications.dispose();
       app.remove();

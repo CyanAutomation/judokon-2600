@@ -7,6 +7,7 @@ import { createHelpers, headerContext, status } from "./helpers";
 import { escapeHtml as esc } from "./utils/escapeHtml";
 import { mountDojoNotesA2uiIn } from "./a2ui/dojoNotes";
 import { tacticalNotes } from "./tacticalMessages";
+import { keyboardShortcutScope } from "./components/keyboard-shortcut-scope";
 
 /**
  * Generate keyboard shortcut hint based on current game state
@@ -65,7 +66,7 @@ export function renderApp(root: HTMLElement, state: GameState, onSeedDialogClose
   const activeMainClass = state.match
     ? `match-main${state.match.phase === "matchOver" ? " match-main--complete" : ""}`
     : mainClass;
-  root.innerHTML = `<div class="app-scroll"><header><div class="brand">JU-DO-KON! <span aria-hidden="true">·</span> CIRCUIT 2600</div><p>${headerContext(state, helpers)}</p></header><main id="game" tabindex="-1" class="${activeMainClass}">${content}</main>${footer}${dialog}</div>`;
+  root.innerHTML = `<div class="app-scroll"><header><div class="brand">JU-DO-KON! <span aria-hidden="true">·</span> CIRCUIT 2600</div><p>${headerContext(state, helpers)}</p></header><main id="game" tabindex="-1" class="${activeMainClass}" ${keyboardShortcutScope("gameplay")}>${content}</main>${footer}${dialog}</div>`;
   const seedDialogElement = root.querySelector<HTMLDialogElement>("#seed-dialog");
   if (seedDialogElement && state.seedModalOpen) {
     seedDialogElement.addEventListener("close", () => {

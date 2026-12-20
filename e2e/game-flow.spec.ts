@@ -1,6 +1,41 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mockBudokonDraw } from "./support/budokon";
 
+test("[REQ-KEYBOARD-008] character shortcuts require gameplay focus through the next round", async ({ page }) => {
+  await mockBudokonDraw(page);
+  await page.goto("/");
+
+  const classic = page.locator("#mode-classic");
+  const champion = page.locator("#mode-champion");
+  const playNow = page.getByRole("button", { name: "Play now" });
+  await expect(classic).toBeChecked();
+
+  await page.keyboard.press("h");
+  await expect(classic).toBeChecked();
+
+  await page.locator(".footer-settings > summary").focus();
+  await page.keyboard.press("h");
+  await expect(classic).toBeChecked();
+
+  await classic.focus();
+  await page.keyboard.press("h");
+  await expect(champion).toBeChecked();
+
+  await playNow.click();
+  await expect(page.getByRole("heading", { name: "Choose a stat" })).toBeVisible();
+  const game = page.locator("#game");
+  await expect(game).toBeFocused();
+
+  await page.keyboard.press("1");
+  await expect(page.locator(".result-panel")).toBeVisible();
+  const next = page.getByRole("button", { name: "Next round" });
+  await expect(next).toBeFocused();
+
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".battle-layout")).toHaveAttribute("data-phase", "selecting");
+  await expect(game).toBeFocused();
+});
+
 test("[REQ-UI-010] replay seed modal contains focus and closes with Escape", async ({ page }) => {
   await page.goto("/");
   await page.getByText("Game settings", { exact: true }).click();

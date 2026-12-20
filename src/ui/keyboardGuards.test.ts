@@ -28,6 +28,51 @@ describe("keyboard event guards", () => {
     expect(shouldHandleKeyboardEvent(summaryEvent)).toBe(false);
   });
 
+  it("requires gameplay focus for bare character shortcuts", () => {
+    const outsideEvent = createKeyboardEvent("c");
+    const game = document.createElement("main");
+    game.setAttribute("data-keyboard-shortcut-scope", "gameplay");
+    const choice = document.createElement("input");
+    choice.className = "choice-input";
+    game.append(choice);
+    const inGameEvent = createKeyboardEvent("c");
+    Object.defineProperty(inGameEvent, "target", { value: choice });
+
+    expect(shouldHandleKeyboardEvent(outsideEvent)).toBe(false);
+    expect(shouldHandleKeyboardEvent(inGameEvent)).toBe(true);
+  });
+
+  it("keeps Space and other non-shortcut keyboard commands available", () => {
+    expect(shouldHandleKeyboardEvent(createKeyboardEvent(" "))).toBe(true);
+    expect(shouldHandleKeyboardEvent(createKeyboardEvent("Enter"))).toBe(true);
+  });
+
+  it("keeps text entry and modified character keys out of gameplay shortcuts", () => {
+    const game = document.createElement("main");
+    game.setAttribute("data-keyboard-shortcut-scope", "gameplay");
+    const textInput = document.createElement("input");
+    game.append(textInput);
+    const textEvent = createKeyboardEvent("c");
+    const modifiedEvent = createKeyboardEvent("c", { ctrlKey: true });
+    Object.defineProperty(textEvent, "target", { value: textInput });
+    Object.defineProperty(modifiedEvent, "target", { value: game });
+
+    expect(shouldHandleKeyboardEvent(textEvent)).toBe(false);
+    expect(shouldHandleKeyboardEvent(modifiedEvent)).toBe(false);
+  });
+
+  it("allows bare character shortcuts from focused match action controls", () => {
+    const actions = document.createElement("div");
+    actions.setAttribute("data-keyboard-shortcut-scope", "gameplay");
+    actions.className = "game-actions";
+    const next = document.createElement("button");
+    actions.append(next);
+    const event = createKeyboardEvent("q");
+    Object.defineProperty(event, "target", { value: next });
+
+    expect(shouldHandleKeyboardEvent(event)).toBe(true);
+  });
+
   it.each([
     ["1", true],
     ["ArrowDown", true],

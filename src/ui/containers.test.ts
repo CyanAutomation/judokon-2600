@@ -45,10 +45,16 @@ describe("containers", () => {
 
   it("provides labeled reusable action rows and collapsed disclosures", () => {
     const root = document.createElement("div");
-    root.innerHTML = actionRow("Match actions", "<button>Next</button>", "game-actions")
+    root.innerHTML = actionRow("Match actions", "<button>Next</button>", "game-actions", {
+      mobileSticky: true,
+      shortcutScope: "gameplay"
+    })
       + disclosure("Details", "<p>More information</p>", "support-details");
 
-    expect(root.querySelector('[role="group"][aria-label="Match actions"] button')?.textContent).toBe("Next");
+    const actions = root.querySelector('[role="group"][aria-label="Match actions"]');
+    expect(actions?.getAttribute("data-keyboard-shortcut-scope")).toBe("gameplay");
+    expect(actions?.classList.contains("action-row--mobile-sticky")).toBe(true);
+    expect(actions?.querySelector("button")?.textContent).toBe("Next");
     const details = root.querySelector<HTMLDetailsElement>("details.disclosure.support-details");
     expect(details?.open).toBe(false);
     expect(details?.querySelector("summary")?.textContent).toBe("Details");
