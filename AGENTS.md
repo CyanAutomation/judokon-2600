@@ -6,3 +6,9 @@
 - Keep the compact and modern iPhone WebKit projects passing. Start in the named touch profile before navigation and drive the player flow by touch. Desktop resizing alone does not count. Add a regression for the affected screen or interaction, not just a screenshot.
 - For layout or controls, play a short match on the Vercel Preview in real iPhone Safari. Check that setup and battle controls are reachable with the address bar visible, that the home indicator and notifications do not cover actions, and that scrolling does not hide the next action. If installed-PWA behaviour changes, check Home Screen mode as well.
 - In the PR, list the device or emulation profiles and flows actually run, and link the CI report or attach screenshots of affected states. If a physical iPhone was not used, say **iPhone Safari not verified**. Do not describe Playwright WebKit or the iOS Simulator as a physical-device check.
+
+## Fallow changed-code audit (advisory)
+
+- Use the repository's supported Node version and install locked dependencies with `npm ci`.
+- After staging JavaScript or TypeScript changes, run `npm run fallow:staged` before committing. Fix or explain introduced findings and report the result in the PR. Treat tooling errors as unverified, not a pass.
+- Do not auto-fix, broaden exclusions or suppress findings to clear this audit. Preserve existing tests and checks. The PR audit is advisory.

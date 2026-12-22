@@ -21,7 +21,9 @@
     "test:watch": "vitest",
     "lint": "eslint .",
     "docs:check": "node scripts/check-markdown-links.mjs && markdownlint-cli2 README.md \"docs/**/*.md\"",
-    "check": "npm run lint && npm run test && npm run docs:check && npm run build"
+    "check": "npm run lint && npm run test && npm run docs:check && npm run build",
+    "fallow:audit": "fallow audit",
+    "fallow:staged": "npm run fallow:audit -- --staged --gate new-only"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
