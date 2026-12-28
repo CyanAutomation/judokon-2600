@@ -4,9 +4,9 @@ This page records only repository-specific commands and interpretation guidance.
 
 ## Repository configuration
 
-- The project locks Fallow as a development dependency. Use `npm exec -- fallow`; do not use an unpinned `npx` invocation for routine analysis.
+- The project locks Fallow 4.0.1 as a development dependency. Use `npm exec -- fallow`; do not use an unpinned `npx` invocation for routine analysis.
 - The Fallow plugin discovers this repository's `api/**/*.ts` Vercel routes as entry points; `.fallowrc.json` only supplies the local schema. Inspect the resolved setup with `npm exec -- fallow config` before trusting reachability results in API routes.
-- Fallow is not part of GitHub CI. `npm run check` runs lint, tests, Markdown checks, and the production build. `npm run fallow:coverage` runs the tests with coverage and then analyzes the generated Istanbul report.
+- The separate GitHub Fallow workflow runs an advisory changed-code audit. `npm run check` runs lint, tests, Markdown checks, and the production build. `npm run fallow:coverage` runs the tests with coverage, reports the combined analysis, and runs coverage-enabled health analysis in report-only mode.
 
 ## Common local workflows
 
@@ -15,7 +15,7 @@ This page records only repository-specific commands and interpretation guidance.
 npm exec -- fallow dead-code
 
 # Inspect duplication or complexity
-npm exec -- fallow dupes
+npm exec -- fallow duplication
 npm exec -- fallow health
 
 # Review the changed code; specify a deliberate base when the default is ambiguous

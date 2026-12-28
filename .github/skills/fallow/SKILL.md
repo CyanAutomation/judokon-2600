@@ -15,13 +15,14 @@ Use Fallow for static codebase analysis and optional runtime-coverage analysis. 
 ## In this repository
 
 - Fallow is a locked project dev dependency. Run the local version with `npm exec -- fallow <arguments>`; do not fetch a new CLI version for routine analysis.
+- The project locks Fallow to exactly 4.0.1. Its config preserves the prior v3 defaults, rule severities, and security candidate scope; do not replace those with generic defaults during future upgrades.
 - The Fallow plugin discovers this repository's `api/**/*.ts` Vercel routes as entry points; `.fallowrc.json` only supplies the local schema. Check the resolved config with `npm exec -- fallow config` before drawing reachability conclusions about a particular area.
-- Fallow is not part of the GitHub CI quality job. `npm run check` runs the repository's lint, test, documentation, and build checks. `npm run fallow:coverage` also runs the test-coverage suite, then analyzes that coverage report.
+- The separate GitHub Fallow workflow runs an advisory changed-code audit; valid findings do not fail the job. `npm run check` remains the required lint, test, documentation, and build gate. `npm run fallow:coverage` runs the test-coverage suite, then reports the combined analysis and coverage-enabled health report with `--report-only`, preserving the previous advisory behavior.
 - The repository has no dedicated Fallow setup skill. If Fallow installation or configuration needs changing, inspect the locked package's supported setup guidance and current schema before editing configuration.
 
 ## Choose a workflow
 
-- Use `dead-code` for reachability and unused dependencies; use `dupes` for duplication and `health` for complexity and code health.
+- Use `dead-code` for reachability and unused dependencies; use `duplication` for duplication and `health` for complexity and code health.
 - Use `audit` for a changed-code review. Confirm which base the CLI selects; a changed-file audit does not represent a full-project scan.
 - Use `npm run fallow:coverage` when the task needs test-runtime coverage alongside static analysis. It runs the test suite, so do not invoke it for a static-only request.
 - Use human output for direct review and `--format json --quiet` for structured inspection. Preserve stderr and the command exit status. Read the current `npm exec -- fallow <command> --help` or `npm exec -- fallow schema` before relying on a flag or output field.

@@ -11,17 +11,112 @@ import { artifactReport, classifyAudit, summarize } from './fallow-ci-report.mjs
 
 const base = 'a'.repeat(40);
 const head = 'b'.repeat(40);
-const sample = verdict => ({
-  kind: 'audit', command: 'audit', schema_version: 15, verdict,
-  changed_files_count: 2, base_ref: base, head_sha: head.slice(0, 7),
-  attribution: {
+const capturedV3 = JSON.parse(readFileSync(new URL('./fixtures/fallow-v3-captured.json', import.meta.url), 'utf8'));
+const capturedV4 = JSON.parse(readFileSync(new URL('./fixtures/fallow-v4-captured.json', import.meta.url), 'utf8'));
+const capturedHead = report => report.head_sha.padEnd(40, '0');
+const clone = value => JSON.parse(JSON.stringify(value));
+const sample = verdict => {
+  const report = clone(capturedV3);
+  report.verdict = verdict;
+  report.changed_files_count = 2;
+  report.base_ref = base;
+  report.head_sha = head.slice(0, 7);
+  report.attribution = {
     gate: 'new-only',
     dead_code_introduced: 0, dead_code_inherited: 12,
     complexity_introduced: 0, complexity_inherited: 3,
     duplication_introduced: 0, duplication_inherited: 5,
     complexity_worsened: 1, diff_risk_introduced: 0,
-  },
-  gate_outcomes: { 'audit-verdict': { status: verdict, enforced: true } },
+  };
+  report.gate_outcomes = { 'audit-verdict': { status: verdict, enforced: true } };
+  report.dead_code.total_issues = 0;
+  report.dead_code.summary.total_issues = 0;
+  report.dead_code.unused_files = [];
+  report.summary.dead_code_issues = 0;
+  report.summary.dead_code_has_errors = false;
+  report.complexity.findings = [];
+  report.duplication.clone_groups = [];
+  return report;
+};
+
+test('accepts captured real Fallow v3 and v4 audit reports', () => {
+  const v3 = classifyAudit(capturedV3, 1, capturedV3.base_ref, capturedHead(capturedV3));
+  assert.equal(v3.exit, 0);
+  assert.equal(v3.report.version, '3.59.1');
+  assert.equal(v3.report.verdict, 'fail');
+
+  const v4 = classifyAudit(capturedV4, 1, capturedV4.base_ref, capturedHead(capturedV4));
+  assert.equal(v4.exit, 0);
+  assert.equal(v4.report.version, '4.0.1');
+  assert.equal(v4.report.verdict, 'fail');
+});
+
+test('reports measured zero counts and marks v3-only unmeasured categories', () => {
+  const v3 = classifyAudit(capturedV3, 1, capturedV3.base_ref, capturedHead(capturedV3));
+  const v4 = classifyAudit(capturedV4, 1, capturedV4.base_ref, capturedHead(capturedV4));
+  const v3Summary = summarize(v3);
+  const v4Summary = summarize(v4);
+  assert.match(v3Summary, /Invalid suppression markers \| Not reported \| Not reported/);
+  assert.match(v3Summary, /Invalid threshold overrides \| Not reported \| Not reported/);
+  assert.match(v4Summary, /Invalid suppression markers \| 0 \| 0/);
+  assert.match(v4Summary, /Invalid threshold overrides \| 0 \| 0/);
+});
+
+test('requires explicit v4 counts for invalid suppression and threshold categories', () => {
+  const report = clone(capturedV4);
+  delete report.attribution.invalid_suppression_marker_introduced;
+  assert.equal(classifyAudit(report, 1, report.base_ref, capturedHead(report)).exit, 2);
+});
+
+test('projects genuine v4 findings into the bounded artifact', () => {
+  const result = classifyAudit(capturedV4, 1, capturedV4.base_ref, capturedHead(capturedV4));
+  const artifact = artifactReport(result, capturedV4.base_ref, capturedHead(capturedV4));
+  assert.equal(artifact.fallow_version, '4.0.1');
+  assert.ok(artifact.findings.some(finding => finding.kind === 'dead_code' && finding.path === 'src/orphan.js'));
+  assert.doesNotMatch(JSON.stringify(artifact), /Delete this file|Fallow fixture/);
+});
+
+test('projects introduced and worsened v4 health and duplication finding identities', () => {
+  const report = clone(capturedV4);
+  report.health.findings = [
+    { introduced: true, name: 'newFunction', location: { path: 'src/new.js', line: 8 } },
+    { attribution: 'worsened', details: { name: 'changedFunction', path: 'src/changed.js', line: 12 } },
+  ];
+  report.health.summary.total_findings = 2;
+  report.health.summary.by_rule = { 'high-cyclomatic-complexity': 2 };
+  report.duplication.findings = [
+    { introduced: true, instances: [{ file: 'src/a.js', start_line: 2 }, { path: 'src/b.js', line: 5 }] },
+  ];
+  report.duplication.summary.total_findings = 1;
+  report.duplication.summary.by_rule = { 'duplicate-block': 1 };
+  const result = classifyAudit(report, 1, report.base_ref, capturedHead(report));
+  const artifact = artifactReport(result, report.base_ref, capturedHead(report));
+  assert.deepEqual(artifact.findings.filter(finding => finding.kind === 'complexity').map(finding => [finding.name, finding.attribution]), [
+    ['newFunction', 'introduced'], ['changedFunction', 'worsened'],
+  ]);
+  assert.deepEqual(artifact.findings.find(finding => finding.kind === 'duplication').locations, [
+    { path: 'src/a.js', line: 2 }, { path: 'src/b.js', line: 5 },
+  ]);
+});
+
+test('rejects unsupported versions, malformed v4 sections, diagnostics, and exit mismatch', () => {
+  assert.equal(classifyAudit(capturedV4, 1, capturedV4.base_ref, capturedHead(capturedV4), '3.59.1').exit, 2);
+  const malformed = [
+    report => ({ ...report, version: '4.0.2' }),
+    report => ({ ...report, protocol_version: 2 }),
+    report => ({ ...report, schema_version: 2 }),
+    report => ({ ...report, exit_code: 0 }),
+    report => { const copy = clone(report); delete copy.workspace_diagnostics; return copy; },
+    report => { const copy = clone(report); delete copy.health; return copy; },
+  ];
+  for (const mutate of malformed) {
+    const report = mutate(capturedV4);
+    assert.equal(classifyAudit(report, 1, capturedV4.base_ref, capturedHead(capturedV4)).exit, 2);
+  }
+
+  const malformedV3 = clone(capturedV3);
+  delete malformedV3.dead_code.workspace_diagnostics;
+  assert.equal(classifyAudit(malformedV3, 1, capturedV3.base_ref, capturedHead(capturedV3)).exit, 2);
 });
 
 test('clean, warnings and introduced findings are distinct advisory outcomes', () => {
@@ -80,10 +175,18 @@ test('known optional gate statuses permit explicitly unenforced or skipped outco
 
 test('degrading analysis diagnostics fail closed without blocking informational diagnostics', () => {
   const report = sample('pass');
-  report.dead_code = { workspace_diagnostics: [{ kind: 'boundaries-not-configured' }] };
+  report.dead_code.workspace_diagnostics = [{ kind: 'boundaries-not-configured' }];
   assert.equal(classifyAudit(report, 0, base, head).exit, 0);
   report.dead_code.workspace_diagnostics.push({ kind: 'source-parse-degraded', degrades_analysis: true });
   assert.equal(classifyAudit(report, 0, base, head).exit, 2);
+
+  const missing = clone(capturedV3);
+  delete missing.dead_code.workspace_diagnostics;
+  assert.doesNotThrow(() => assert.equal(classifyAudit(missing, 1, missing.base_ref, capturedHead(missing)).exit, 2));
+
+  const degradedV4 = clone(capturedV4);
+  degradedV4.workspace_diagnostics.push({ kind: 'source-parse-degraded', degrades_analysis: true });
+  assert.equal(classifyAudit(degradedV4, 1, degradedV4.base_ref, capturedHead(degradedV4)).exit, 2);
 });
 
 test('CLI keeps verdict on summary write failure and isolates raw JSON from workflow commands', () => {
@@ -162,13 +265,13 @@ test('CLI logs captured tool diagnostics with workflow commands disabled', () =>
 test('structured artifact and examples are bounded, attributed, and command-safe', () => {
   const report = sample('warn');
   report.version = '3.59.1';
-  report.complexity = { findings: [
+  report.complexity.findings = [
     { introduced: false, attribution: 'inherited', path: 'src/inherited.js', name: 'inherited' },
     { introduced: false, attribution: 'worsened', path: 'src/a.js', line: 4, name: 'f\n::error::bad`', raw: 'SECRET_FRAGMENT' },
     ...Array.from({ length: 210 }, (_, i) => ({ introduced: true, path: 'src/b.js', line: i + 1, name: 'newFn' + i })),
-  ] };
-  report.duplication = { clone_groups: [{ introduced: true, instances: [{ file: 'src/c.js', start_line: 3, fragment: 'SECRET_FRAGMENT' }] }] };
-  report.dead_code = { unused_files: [{ introduced: true, path: 'src/unused.js', actions: ['SECRET_FRAGMENT'] }] };
+  ];
+  report.duplication.clone_groups = [{ introduced: true, instances: [{ file: 'src/c.js', start_line: 3, fragment: 'SECRET_FRAGMENT' }] }];
+  report.dead_code.unused_files = [{ introduced: true, path: 'src/unused.js', actions: ['SECRET_FRAGMENT'] }];
   const result = classifyAudit(report, 0, base, head);
   const artifact = artifactReport(result, base, head);
   assert.equal(artifact.head_sha, head);
