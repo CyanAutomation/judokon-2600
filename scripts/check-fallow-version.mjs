@@ -10,11 +10,22 @@ const platforms = [
   'linux-x64-gnu', 'linux-x64-musl', 'win32-arm64-msvc', 'win32-x64-msvc',
 ].map(platform => '@fallow-cli/' + platform);
 
+function reportedCliVersion(output) {
+  return output.match(/^fallow (\d+\.\d+\.\d+)$/m)?.[1];
+}
+
+function signedCliVersion(output) {
+  return output.match(/^verified: yes .*fallow (\d+\.\d+\.\d+) signed$/m)?.[1];
+}
+
+function hasExpectedVersionAttestation(output) {
+  return reportedCliVersion(output) === expectedVersion
+    && signedCliVersion(output) === expectedVersion;
+}
+
 function verifyCli() {
   const cliOutput = execFileSync('./node_modules/.bin/fallow', ['--version'], { encoding: 'utf8' });
-  const cliVersion = cliOutput.match(/^fallow (\d+\.\d+\.\d+)$/m)?.[1];
-  const signedVersion = cliOutput.match(/^verified: yes .*fallow (\d+\.\d+\.\d+) signed$/m)?.[1];
-  if (cliVersion !== expectedVersion || signedVersion !== expectedVersion) {
+  if (!hasExpectedVersionAttestation(cliOutput)) {
     throw new Error('The local Fallow CLI is not verified at the expected version.');
   }
 }
