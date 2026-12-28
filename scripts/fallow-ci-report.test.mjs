@@ -81,21 +81,25 @@ test('projects introduced and worsened v4 health and duplication finding identit
   report.health.findings = [
     { introduced: true, name: 'newFunction', location: { path: 'src/new.js', line: 8 } },
     { attribution: 'worsened', details: { name: 'changedFunction', path: 'src/changed.js', line: 12 } },
+    { introduced: false, attribution: 'inherited', name: 'oldFunction', path: 'src/old.js', line: 2 },
   ];
-  report.health.summary.total_findings = 2;
-  report.health.summary.by_rule = { 'high-cyclomatic-complexity': 2 };
+  report.health.summary.total_findings = 3;
+  report.health.summary.by_rule = { 'high-cyclomatic-complexity': 3 };
   report.duplication.findings = [
-    { introduced: true, instances: [{ file: 'src/a.js', start_line: 2 }, { path: 'src/b.js', line: 5 }] },
+    { introduced: true, instances: [null, { location: { path: 'src/nested.js', line: 9 } }, { file: 'src/a.js', start_line: 2 }] },
+    { attribution: 'introduced', details: { locations: [{ path: 'src/b.js', line: 5 }] } },
+    { introduced: false, instances: [{ file: 'src/inherited.js', start_line: 3 }] },
   ];
-  report.duplication.summary.total_findings = 1;
-  report.duplication.summary.by_rule = { 'duplicate-block': 1 };
+  report.duplication.summary.total_findings = 3;
+  report.duplication.summary.by_rule = { 'duplicate-block': 3 };
   const result = classifyAudit(report, 1, report.base_ref, capturedHead(report));
   const artifact = artifactReport(result, report.base_ref, capturedHead(report));
   assert.deepEqual(artifact.findings.filter(finding => finding.kind === 'complexity').map(finding => [finding.name, finding.attribution]), [
     ['newFunction', 'introduced'], ['changedFunction', 'worsened'],
   ]);
-  assert.deepEqual(artifact.findings.find(finding => finding.kind === 'duplication').locations, [
-    { path: 'src/a.js', line: 2 }, { path: 'src/b.js', line: 5 },
+  assert.deepEqual(artifact.findings.filter(finding => finding.kind === 'duplication').map(finding => finding.locations), [
+    [{ path: 'src/nested.js', line: 9 }, { path: 'src/a.js', line: 2 }],
+    [{ path: 'src/b.js', line: 5 }],
   ]);
 });
 

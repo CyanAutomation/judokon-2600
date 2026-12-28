@@ -139,19 +139,33 @@ function hasV3ReportSchema(report, stylingMode) {
     && hasV3Duplication(report.duplication);
 }
 
-function hasV4ReportSchema(report, stylingMode) {
+function hasV4Envelope(report) {
   return report.protocol_version === 1
     && report.schema_version === 1
-    && count(report.exit_code)
-    && hasV4Summary(report.summary)
-    && hasV4DeadCode(report.dead_code)
-    && hasV4Duplication(report.duplication)
-    && hasV4Health(report.health, stylingMode)
-    && hasV4Architecture(report.architecture)
+    && count(report.exit_code);
+}
+
+function hasV4AuditSections(report, stylingMode) {
+  return [
+    hasV4Summary(report.summary),
+    hasV4DeadCode(report.dead_code),
+    hasV4Duplication(report.duplication),
+    hasV4Health(report.health, stylingMode),
+    hasV4Architecture(report.architecture),
+  ].every(Boolean);
+}
+
+function hasV4TypeAware(section) {
+  return record(section)
+    && typeof section.enabled === 'boolean'
+    && (section.version === null || typeof section.version === 'string');
+}
+
+function hasV4ReportSchema(report, stylingMode) {
+  return hasV4Envelope(report)
+    && hasV4AuditSections(report, stylingMode)
     && Array.isArray(report.workspace_diagnostics)
-    && record(report.type_aware)
-    && typeof report.type_aware.enabled === 'boolean'
-    && (report.type_aware.version === null || typeof report.type_aware.version === 'string');
+    && hasV4TypeAware(report.type_aware);
 }
 
 function hasReportSchema(report, stylingMode) {
@@ -274,22 +288,34 @@ function isIntroducedComplexity(finding, details, attribution) {
     || attribution === 'introduced' || attribution === 'worsened';
 }
 
+function complexityIdentity(finding) {
+  const details = record(finding?.details) ? finding.details : {};
+  const attribution = finding?.attribution ?? details.attribution;
+  if (!isIntroducedComplexity(finding, details, attribution)) return null;
+  return { kind: 'complexity', attribution: attribution === 'worsened' ? 'worsened' : 'introduced',
+    name: complexityName(finding, details), ...complexityLocation(finding, details) };
+}
+
 function* complexityIdentities(report) {
   const findings = report.version === '4.0.1' ? report.health?.findings : report.complexity?.findings;
   for (const finding of list(findings)) {
-    const details = record(finding?.details) ? finding.details : {};
-    const attribution = finding?.attribution ?? details.attribution;
-    if (!isIntroducedComplexity(finding, details, attribution)) continue;
-    yield { kind: 'complexity', attribution: attribution === 'worsened' ? 'worsened' : 'introduced',
-      name: complexityName(finding, details), ...complexityLocation(finding, details) };
+    const identity = complexityIdentity(finding);
+    if (identity) yield identity;
   }
 }
 
+function duplicationInstanceParts(instance) {
+  const item = record(instance) ? instance : {};
+  const nested = record(item.location) ? item.location : {};
+  return {
+    file: firstPresent(item.file, item.path, nested.path),
+    line: firstPresent(item.start_line, item.line, nested.line),
+  };
+}
+
 function duplicationLocation(instance) {
-  const file = firstPresent(instance?.file, instance?.path, instance?.location?.path);
-  if (typeof file !== 'string') return null;
-  const line = firstPresent(instance?.start_line, instance?.line, instance?.location?.line);
-  return { file, line };
+  const parts = duplicationInstanceParts(instance);
+  return typeof parts.file === 'string' ? parts : null;
 }
 
 function isIntroducedDuplication(group, details) {
@@ -311,13 +337,26 @@ function* duplicationIdentities(report) {
   }
 }
 
+function isIntroducedV4DeadCode(finding, details) {
+  return finding?.introduced === true || details.introduced === true || finding?.attribution === 'introduced';
+}
+
+function v4DeadCodePath(finding, details) {
+  const itemLocation = record(finding?.location) ? finding.location : {};
+  return firstPresent(itemLocation.path, details.path, finding?.path);
+}
+
+function v4DeadCodeLine(finding, details) {
+  const itemLocation = record(finding?.location) ? finding.location : {};
+  return firstPresent(itemLocation.line, details.line, finding?.line);
+}
+
 function v4DeadCodeIdentity(finding) {
   const details = record(finding?.details) ? finding.details : {};
-  const introduced = finding?.introduced === true || details.introduced === true || finding?.attribution === 'introduced';
-  const file = firstPresent(finding?.location?.path, details.path, finding?.path);
-  if (!introduced || typeof file !== 'string') return null;
+  const file = v4DeadCodePath(finding, details);
+  if (!isIntroducedV4DeadCode(finding, details) || typeof file !== 'string') return null;
   return { kind: 'dead_code', attribution: 'introduced', rule: displayIdentifier(finding.rule),
-    ...location(file, firstPresent(finding.location?.line, details.line, finding.line)) };
+    ...location(file, v4DeadCodeLine(finding, details)) };
 }
 
 function* v3DeadCodeIdentities(deadCode) {
