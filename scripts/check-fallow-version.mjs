@@ -13,9 +13,8 @@ const platforms = [
 function verifyCli() {
   const cliOutput = execFileSync('./node_modules/.bin/fallow', ['--version'], { encoding: 'utf8' });
   const cliVersion = cliOutput.match(/^fallow (\d+\.\d+\.\d+)$/m)?.[1];
-  const signedVersion = expectedVersion.replace(/\./g, '\\.');
-  const signedPattern = new RegExp('^verified: yes .*fallow ' + signedVersion + ' signed$', 'm');
-  if (cliVersion !== expectedVersion || !signedPattern.test(cliOutput)) {
+  const signedVersion = cliOutput.match(/^verified: yes .*fallow (\d+\.\d+\.\d+) signed$/m)?.[1];
+  if (cliVersion !== expectedVersion || signedVersion !== expectedVersion) {
     throw new Error('The local Fallow CLI is not verified at the expected version.');
   }
 }
