@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mockBudokonDraw } from "./support/budokon";
+import { capture, expectNoPageOverflow } from "./support/mobile";
 
 test("[REQ-KEYBOARD-008] character shortcuts require gameplay focus through the next round", async ({ page }) => {
   await mockBudokonDraw(page);
@@ -138,6 +139,79 @@ async function startClassicAbsoluteMatch(page: Page, length: "Quick" | "Long" = 
   await page.getByText(length, { exact: true }).click();
   await page.locator("#start").click();
 }
+
+test("[REQ-GAME-024] player XP survives reload, separates match identity from replay seed, and resets locally", async ({ page }, info) => {
+  await mockBudokonDraw(page);
+  const assessmentBodies: string[] = [];
+  await page.route("**/api/tactical-assessment", async route => {
+    assessmentBodies.push(route.request().postData() ?? "");
+    await route.fulfill({ status: 503, json: {} });
+  });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "Player progress" })).toContainText("0 XP");
+  await page.getByRole("button", { name: "Play now" }).click();
+  const firstMatch = await page.evaluate(() => JSON.parse(sessionStorage.getItem("judokon.activeMatch.v1") ?? "null"));
+
+  for (let round = 0; round < 9; round += 1) {
+    await page.locator('[data-stat="power"]').click();
+    await expect(page.locator(".result-panel")).toBeVisible();
+    if (await page.locator(".battle-layout").getAttribute("data-phase") === "matchOver") break;
+    await page.locator("#next").click();
+    await expect(page.getByRole("heading", { name: "Choose a stat" })).toBeVisible();
+  }
+
+  await expect(page.locator(".battle-layout")).toHaveAttribute("data-phase", "matchOver");
+  await expect(page.getByRole("region", { name: "Player XP reward" })).toContainText("Match XP");
+  await page.getByRole("button", { name: "Replay match" }).focus();
+  await capture(page, info, "player-xp-match-end");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectNoPageOverflow(page);
+  await capture(page, info, "player-xp-match-end-mobile");
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const totalBeforeReload = await page.locator(".player-xp-takeaway").textContent();
+  await page.reload();
+  await expect(page.locator(".battle-layout")).toHaveAttribute("data-phase", "matchOver");
+  await expect(page.locator(".player-xp-takeaway")).toHaveText(totalBeforeReload ?? "");
+
+  await page.getByRole("button", { name: "Replay match" }).click();
+  await expect(page.getByRole("heading", { name: "Choose a stat" })).toBeVisible();
+  const replayMatch = await page.evaluate(() => JSON.parse(sessionStorage.getItem("judokon.activeMatch.v1") ?? "null"));
+  expect(replayMatch.matchId).not.toBe(firstMatch.matchId);
+  expect(replayMatch.activeSeed).toBe(firstMatch.activeSeed);
+  await capture(page, info, "player-xp-replay");
+  await expect.poll(() => page.evaluate(() => {
+    const profile = Object.keys(localStorage).find(key => key.startsWith("judokon.playerProgression.match.v1:"));
+    return profile ? localStorage.getItem(profile) : null;
+  })).not.toBeNull();
+
+  await page.getByRole("button", { name: "Quit match" }).click();
+  await expect(page.getByRole("region", { name: "Player progress" })).toContainText("Completed matches1");
+  await expect(page.locator(".player-progress")).toContainText("XP");
+  await page.getByRole("button", { name: "Dismiss" }).click();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await capture(page, info, "player-xp-setup-record-desktop");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole("region", { name: "Player progress" })).toBeVisible();
+  await capture(page, info, "player-xp-setup-record-mobile");
+
+  await page.getByText("Game settings", { exact: true }).click();
+  await page.getByRole("button", { name: "Reset player progress" }).click();
+  const resetDialog = page.getByRole("dialog", { name: "Reset player progress?" });
+  await expect(resetDialog).toBeVisible();
+  await capture(page, info, "player-xp-reset-confirmation-mobile");
+  await resetDialog.getByRole("button", { name: "Reset progress" }).click();
+  await expect(page.getByRole("region", { name: "Player progress" })).toContainText("0 XP");
+  await expect(page.getByRole("region", { name: "Player progress" })).toContainText("Completed matches0");
+
+  const storageAfterReset = await page.evaluate(() => ({
+    gameMode: localStorage.getItem("judokon.gameMode"),
+    records: Object.keys(localStorage).filter(key => key.startsWith("judokon.playerProgression.match.v1:"))
+  }));
+  expect(storageAfterReset.gameMode).toBe("classic");
+  expect(storageAfterReset.records).toEqual([]);
+  expect(assessmentBodies.join(" ")).not.toMatch(/profile|matchId|replaySeed|localStorage|hiddenOpponent/i);
+});
 
 test("[REQ-UI-022] player can reach stat choices that fit at mobile and desktop widths", async ({ page }) => {
   await mockBudokonDraw(page);

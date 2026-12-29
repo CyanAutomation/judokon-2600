@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../state";
+import { createEmptyPlayerProfile } from "../game/progression";
 import { advanced, intro } from "./setup-templates";
 
 function state(overrides: Partial<GameState> = {}): GameState {
@@ -16,6 +17,11 @@ function state(overrides: Partial<GameState> = {}): GameState {
     busy: false,
     errorMessage: "",
     history: [],
+    matchId: null,
+    profileEpoch: null,
+    playerProfile: createEmptyPlayerProfile(),
+    progressionStatus: "available",
+    matchProgression: null,
     division: "absolute",
     mode: "classic",
     weight: "random",
@@ -219,6 +225,18 @@ describe("setup templates", () => {
     expect(settings?.querySelector("summary")?.textContent).toBe("Game settings");
     expect(settings?.querySelector("#seed-button")).not.toBeNull();
     expect(settings?.querySelector("#sound-enabled")).not.toBeNull();
+    expect(settings?.querySelector("#reset-player-progress")?.textContent).toBe("Reset player progress");
+  });
+
+  it("shows the player's cumulative metrics without merging them into the match setup score", () => {
+    const root = document.createElement("div");
+    root.innerHTML = intro(state({
+      playerProfile: { ...createEmptyPlayerProfile("profile-1"), totalXp: 80, completedMatches: 1, wins: 1, winRate: 1, bestMatchWinStreak: 1 }
+    }));
+
+    expect(root.querySelector('[aria-label="Player progress"]')?.textContent).toContain("80 XP");
+    expect(root.querySelector('[aria-label="Player progress"]')?.textContent).toContain("Completed matches1");
+    expect(root.querySelector('[aria-label="Match score:"]')).toBeNull();
   });
 
   it("renders replay seeds as text in the settings button", () => {

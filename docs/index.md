@@ -28,10 +28,13 @@ The development server serves the SPA at port 5173. `npm run dev` uses the live 
 | `src/dev/budokon-simulator/` | Development-only simulated and fault-injected transports, profiles, typed fixtures, and tests |
 | `src/audio.ts` | Sound-effect layer: keyboard tick and outcome beep synthesis via Web Audio API |
 | `src/game/` | Core logic — `game.ts` (match creation, stat resolution, summary ranking), `orchestrator.ts` (draw buffer, round advancement, seed management) |
+| `src/game/progression.ts` | Pure Player XP reward rules, versioned profile types, and the replacement-friendly local progression store contract |
 | `src/main.ts` | Application bootstrap: state init, audio setup, dependency wiring |
 | `src/pwa/` and `src/sw.js` | Production service-worker registration, update prompting, and the precached app shell |
 | `src/state.ts` | Game-state type definitions, persistence helpers, and setup-step tracking |
 | `src/ui/` | Rendering components, event handlers, input controls, templates for intro/match screens |
+| `src/ui/components/player-progression.ts` | Reusable setup metrics, match XP summary, and progression reset dialog |
+| `docs/player-progression.md` | Player XP API, storage consistency, migration, retention, and local API-boundary contract |
 | `docs/test-contracts.md` | Stable requirement IDs for user-visible UI and gameplay test contracts |
 | `docs/snackbar-plan.md` | Notification event policy, reserved layout, accessibility, and validation |
 | `docs/caching.md` | Cache policies, observability, and runtime cache behavior |

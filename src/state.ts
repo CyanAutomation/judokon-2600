@@ -2,6 +2,7 @@ import type { Judoka } from "./api/types";
 import type { GameMode, Match, MatchResult } from "./game/game";
 import { parseSavedMatch, stringifySavedMatch } from "./game/session";
 import type { TacticalAssessment } from "./game/tacticalAssessment";
+import { createEmptyPlayerProfile, type MatchProgressionSummary, type PlayerProfile } from "./game/progression";
 
 const SAVED_MATCH_KEY = "judokon.activeMatch.v1";
 
@@ -34,6 +35,13 @@ export interface GameState {
   busy: boolean;
   errorMessage: string;
   history: History[];
+  /** Unique identity for one new game; separate from its deterministic replay seed. */
+  matchId: string | null;
+  /** Player-profile generation captured when the current game started. */
+  profileEpoch: string | null;
+  playerProfile: PlayerProfile;
+  progressionStatus: "available" | "unavailable" | "limit-reached";
+  matchProgression: MatchProgressionSummary | null;
   division: Division;
   mode: GameMode;
   weight: string;
@@ -46,6 +54,8 @@ export interface GameState {
   /** Footer seed-dialog state is kept separate from the committed replay seed. */
   seedModalOpen?: boolean;
   seedDraft?: string;
+  /** Native confirmation dialog for clearing only local player progression. */
+  resetProgressionOpen?: boolean;
   /** Ephemeral install affordances; these are never written to sessionStorage. */
   installPromptAvailable?: boolean;
   iosInstallHint?: boolean;
@@ -72,6 +82,11 @@ export function createGameState(): GameState {
     busy: false,
     errorMessage: "",
     history: [],
+    matchId: null,
+    profileEpoch: null,
+    playerProfile: createEmptyPlayerProfile(),
+    progressionStatus: "available",
+    matchProgression: null,
     division,
     mode,
     weight,
@@ -108,7 +123,9 @@ export function saveGameState(state: GameState): void {
   sessionStorage.setItem(
     SAVED_MATCH_KEY,
     stringifySavedMatch({
-      version: 1,
+      version: 2,
+      matchId: state.matchId,
+      profileEpoch: state.profileEpoch,
       match: state.match,
       result: state.result,
       history: state.history.map(({ outcome, stat, roundNumber }) => ({ outcome, stat, roundNumber })),
@@ -130,6 +147,8 @@ export function loadSavedGameState(): Partial<GameState> | null {
     match: saved.match,
     result: saved.result,
     history: saved.history,
+    matchId: saved.matchId,
+    profileEpoch: saved.profileEpoch,
     activeSeed: saved.activeSeed,
     activeWeight: saved.activeWeight,
     drawBuffer: saved.drawBuffer,

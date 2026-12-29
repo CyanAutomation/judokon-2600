@@ -3,7 +3,7 @@ import { mockBudokonDraw } from "./support/budokon";
 
 import { capture, expectNoPageOverflow, tapInView } from "./support/mobile";
 
-test("an iPhone player can finish a Quick match and replay by touch", async ({ page, browserName, hasTouch }, info) => {
+test("[REQ-UI-038] an iPhone player can finish a Quick match, review XP, and replay by touch", async ({ page, browserName, hasTouch }, info) => {
   expect(browserName, "The iPhone smoke project must run in WebKit").toBe("webkit");
   expect(hasTouch, "The iPhone smoke project must enable touch").toBe(true);
   expect(page.viewportSize()?.width ?? Number.POSITIVE_INFINITY, "The iPhone smoke project needs a viewport narrower than 450 CSS pixels").toBeLessThan(450);
@@ -32,6 +32,7 @@ test("an iPhone player can finish a Quick match and replay by touch", async ({ p
   await tapInView(quickStart);
   await expect(selecting).toBeVisible();
   await expect(page.locator(".scoreboard")).toContainText("First to 3");
+  const firstMatch = await page.evaluate(() => JSON.parse(sessionStorage.getItem("judokon.activeMatch.v1") ?? "null"));
 
   for (let round = 1; round <= 9; round += 1) {
     await tapInView(power);
@@ -46,9 +47,17 @@ test("an iPhone player can finish a Quick match and replay by touch", async ({ p
 
   await expect(battle).toHaveAttribute("data-phase", "matchOver");
   await expect(page.getByRole("region", { name: "Match result" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Player XP reward" })).toContainText("Match XP");
   await capture(page, info, "03-match-end");
+  await capture(page, info, "04-player-xp");
   await tapInView(replay);
   await expect(selecting).toBeVisible();
   await expect(battle).toHaveAttribute("data-phase", "selecting");
+  const replayMatch = await page.evaluate(() => JSON.parse(sessionStorage.getItem("judokon.activeMatch.v1") ?? "null"));
+  expect(replayMatch.matchId).not.toBe(firstMatch.matchId);
+  expect(replayMatch.activeSeed).toBe(firstMatch.activeSeed);
   await expectNoPageOverflow(page);
+  await tapInView(page.getByRole("button", { name: "Quit match" }));
+  await expect(page.getByRole("region", { name: "Player progress" })).toContainText("Completed matches1");
+  await capture(page, info, "05-player-record");
 });

@@ -151,6 +151,8 @@ describe("saveGameState", () => {
       match,
       result,
       history,
+      matchId: null,
+      profileEpoch: null,
       activeSeed: "replay-seed",
       activeWeight: "-73",
       drawBuffer: state.drawBuffer
@@ -200,8 +202,9 @@ it("preserves the version 1 saved-history fields when runtime comparison details
 
   saveGameState(state);
 
-  const serialized = JSON.parse(sessionStorage.getItem("judokon.activeMatch.v1")!) as { version: number; history: unknown[] };
-  expect(serialized.version).toBe(1);
+  const serialized = JSON.parse(sessionStorage.getItem("judokon.activeMatch.v1")!) as { version: number; matchId: string | null; history: unknown[] };
+  expect(serialized.version).toBe(2);
+  expect(serialized.matchId).toBeNull();
   expect(serialized.history).toEqual([{ outcome: "player", stat: "power", roundNumber: 1 }]);
 });
 
@@ -238,6 +241,8 @@ describe("loadSavedGameState", () => {
       match: null,
       result: null,
       history: [],
+      matchId: null,
+      profileEpoch: null,
       activeSeed: "seed",
       activeWeight: undefined,
       drawBuffer: []

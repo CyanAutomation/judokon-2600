@@ -18,9 +18,11 @@ import { extractTacticalFeatures, type TacticalAssessmentResult } from "./tactic
 import type { Notice } from "../ui/noticeTypes";
 import { tacticalMessages } from "../ui/tacticalMessages";
 import { OFFLINE_DRAW_MESSAGE, OFFLINE_NEXT_ROUND_MESSAGE } from "../ui/offlineRecovery";
+import { createMatchId, createProgressionStore, recordFinishedMatch, type ProgressionStore } from "./progression";
 
 const DRAW_BUFFER_SIZE = 6;
 export const MATCH_RESOLUTION_DELAY_MS = 650;
+const defaultProgressionStore = createProgressionStore();
 let nextOperationId = 0;
 const currentOperations = new WeakMap<GameState, number>();
 const copyOperations = new WeakMap<GameState, symbol>();
@@ -55,6 +57,7 @@ export interface OrchestratorDeps {
   renderTactical?: () => void;
   viewTactics?: () => void;
   assessTactics?: (features: ReturnType<typeof extractTacticalFeatures>) => Promise<TacticalAssessmentResult>;
+  progressionStore?: ProgressionStore;
 }
 
 /**
@@ -92,6 +95,8 @@ export async function start(
   if (state.busy) return;
 
   const operationId = beginOperation(state);
+  const progressionStore = deps.progressionStore ?? defaultProgressionStore;
+  const progression = progressionStore.read();
   const activeSeed = (seed ?? state.replaySeed.trim()) || crypto.randomUUID();
   state.target = points;
   state.lengthIndex = lengths.indexOf(points as (typeof lengths)[number]);
@@ -105,6 +110,11 @@ export async function start(
       : undefined;
 
   state.pendingStat = null;
+  state.matchId = createMatchId();
+  state.profileEpoch = progression.status === "available" ? progression.profile.epoch : null;
+  state.playerProfile = progression.profile;
+  state.progressionStatus = progression.status;
+  state.matchProgression = null;
   state.tacticalAssessment = null;
   state.tacticalIssue = "";
   state.history = [];
@@ -254,11 +264,13 @@ export async function next(state: GameState, match: Match, deps: OrchestratorDep
 export function resolve(state: GameState, _match: Match, stat: StatKey, deps: OrchestratorDeps): void {
   if (!state.match || state.match.phase !== "selecting" || state.pendingStat) return;
 
+  const selectedMatch = state.match;
+  const selectedMatchId = state.matchId;
   state.pendingStat = stat;
   deps.render();
 
   window.setTimeout(() => {
-    if (!state.match || state.pendingStat !== stat) return;
+    if (!state.match || state.match !== selectedMatch || state.matchId !== selectedMatchId || state.pendingStat !== stat) return;
 
     state.result = selectStat(state.match, stat);
     state.match = state.result.match;
@@ -273,6 +285,7 @@ export function resolve(state: GameState, _match: Match, stat: StatKey, deps: Or
 
     state.pendingStat = null;
     outcomeBeep(state.result.outcome);
+    updateProgressionAfterResolution(state, deps);
     saveGameState(state);
     deps.render();
 
@@ -305,6 +318,17 @@ export function resolve(state: GameState, _match: Match, stat: StatKey, deps: Or
     const root = document.querySelector<HTMLDivElement>("#app");
     root?.querySelector<HTMLButtonElement>("#next, #replay")?.focus();
   }, MATCH_RESOLUTION_DELAY_MS);
+}
+
+function updateProgressionAfterResolution(state: GameState, deps: OrchestratorDeps): void {
+  if (!state.match || state.match.phase !== "matchOver") return;
+  const progressionStore = deps.progressionStore ?? defaultProgressionStore;
+  state.matchProgression = recordFinishedMatch(progressionStore, state.matchId, state.profileEpoch, state.match);
+  const progression = progressionStore.read();
+  state.playerProfile = progression.profile;
+  if (state.matchProgression?.status === "limit-reached") state.progressionStatus = "limit-reached";
+  else if (state.matchProgression?.status === "unavailable") state.progressionStatus = "unavailable";
+  else state.progressionStatus = progression.status;
 }
 
 /**
@@ -377,6 +401,9 @@ export function clearAndExit(state: GameState, deps: OrchestratorDeps): void {
   beginOperation(state);
   state.busy = false;
   state.match = null;
+  state.matchId = null;
+  state.profileEpoch = null;
+  state.matchProgression = null;
   state.result = null;
   state.tacticalAssessment = null;
   state.tacticalIssue = "";

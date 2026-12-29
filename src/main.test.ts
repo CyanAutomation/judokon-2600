@@ -121,8 +121,9 @@ describe("Main Module - Match Initialization", () => {
 
     await start(state, { client, render: vi.fn() });
 
-    expect(randomUUID).toHaveBeenCalledOnce();
+    expect(randomUUID).toHaveBeenCalledTimes(2);
     expect(state.activeSeed).toBe(generatedSeed);
+    expect(state.matchId).not.toBe(generatedSeed);
     expect(drawBatch).toHaveBeenCalledWith(generatedSeed, 6, undefined, undefined);
   });
 

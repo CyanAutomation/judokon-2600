@@ -3,6 +3,29 @@ import { createMockGameState, createMockMatch, createMockMatchResult } from "../
 import { renderApp } from "./render";
 
 describe("renderApp", () => {
+  it("opens the native progression reset dialog and returns its close event", () => {
+    const prototype = HTMLDialogElement.prototype;
+    const original = Object.getOwnPropertyDescriptor(prototype, "showModal");
+    const showModal = vi.fn(function (this: HTMLDialogElement) { this.setAttribute("open", ""); });
+    Object.defineProperty(prototype, "showModal", { configurable: true, value: showModal });
+
+    try {
+      const root = document.createElement("div");
+      const state = createMockGameState({ match: null, resetProgressionOpen: true });
+      const onClose = vi.fn();
+      renderApp(root, state, undefined, onClose);
+
+      const dialog = root.querySelector<HTMLDialogElement>("#reset-progression-dialog");
+      expect(dialog?.getAttribute("aria-labelledby")).toBe("reset-progression-title");
+      expect(showModal).toHaveBeenCalledOnce();
+      dialog?.dispatchEvent(new Event("close"));
+      expect(onClose).toHaveBeenCalledOnce();
+    } finally {
+      if (original) Object.defineProperty(prototype, "showModal", original);
+      else Reflect.deleteProperty(prototype, "showModal");
+    }
+  });
+
   it("opens a native seed dialog and synchronizes its close event", () => {
     const prototype = HTMLDialogElement.prototype;
     const original = Object.getOwnPropertyDescriptor(prototype, "showModal");

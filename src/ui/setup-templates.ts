@@ -14,6 +14,7 @@ import { editableSummary } from "./components/editable-summary";
 import { getNoticeDuration } from "./noticePreferences";
 import { status } from "./helpers/status";
 import { pointRule, tieRule } from "./constants";
+import { playerProgressComponent } from "./components/player-progression";
 
 export function footerUtilities(state: GameState): string {
   const soundEnabled = getSoundEnabled();
@@ -23,7 +24,7 @@ export function footerUtilities(state: GameState): string {
   const installOption = state.installPromptAvailable
     ? utilityButton("install-app", "Install app")
     : state.iosInstallHint ? `<p class="install-hint">Share, then Add to Home Screen</p>` : "";
-  return `<details class="footer-settings"><summary>Game settings</summary><div class="footer-utilities" role="group" aria-label="Game settings">${utilityButton("seed-button", seedLabel)}${utilityButton("sound-enabled", `Sound: ${soundEnabled ? "On" : "Off"}`, soundEnabled)}${installOption}${notificationSettings}</div></details>`;
+  return `<details class="footer-settings"><summary>Game settings</summary><div class="footer-utilities" role="group" aria-label="Game settings">${utilityButton("seed-button", seedLabel)}${utilityButton("sound-enabled", `Sound: ${soundEnabled ? "On" : "Off"}`, soundEnabled)}${utilityButton("reset-player-progress", "Reset player progress")}${installOption}${notificationSettings}</div></details>`;
 }
 
 export function seedDialog(state: GameState): string {
@@ -145,5 +146,5 @@ export function intro(state: GameState): string {
     ? `<p id="play-now-summary" class="intro-lede">${esc(helpers.modeLabel())} · ${esc(state.division === "absolute" ? "Open weight" : helpers.divisionLabel())} · First to ${state.target}</p><p class="intro-footnote">Your last setup will be waiting here next time.</p>`
     : "";
   const feedback = state.busy || state.errorMessage ? " intro-status--feedback" : "";
-  return `<section class="intro" data-setup-step="${step}" aria-labelledby="intro-title"><div class="intro-copy">${firstStep ? '<p class="eyebrow">Choose your challenge</p>' : ""}<h1 id="intro-title">${firstStep ? "Step into the judoka circuit." : "Customise match"}</h1>${description}<p class="intro-status${feedback}">${esc(statusMessage)}<span class="block-cursor" aria-hidden="true">█</span></p></div>${surface("section", "intro-mode-panel", "Match setup", `${helpers.eyebrow("Match setup")}${setupPanel(state, helpers)}`)}</section>`;
+  return `<section class="intro" data-setup-step="${step}" aria-labelledby="intro-title"><div class="intro-copy">${firstStep ? '<p class="eyebrow">Choose your challenge</p>' : ""}<h1 id="intro-title">${firstStep ? "Step into the judoka circuit." : "Customise match"}</h1>${description}<p class="intro-status${feedback}">${esc(statusMessage)}<span class="block-cursor" aria-hidden="true">█</span></p></div>${surface("section", "intro-mode-panel", "Match setup", `${helpers.eyebrow("Match setup")}${setupPanel(state, helpers)}${playerProgressComponent(state.playerProfile, state.progressionStatus)}`)}</section>`;
 }

@@ -6,6 +6,7 @@ import type { GameState } from "../state";
 import { labels, type Helpers } from "./helpers";
 import { escapeHtml as esc } from "./utils/escapeHtml";
 import { tacticalNotes } from "./tacticalMessages";
+import { matchRewardBreakdownComponent } from "./components/player-progression";
 
 function sectionPanel(section: string, label: string, content: string): string {
   return surface("section", section, label, content);
@@ -67,5 +68,5 @@ function tacticalInsight(m: Match, state: GameState): string {
 /** Update this region independently when optional insight finishes. */
 export function matchBreakdownContent(m: Match, state: GameState): string {
   const issue = state.tacticalIssue ? `<p class="tactical-issue">${esc(state.tacticalIssue)}</p>` : "";
-  return `${summaryPanel(m, state)}${tacticalInsight(m, state)}${issue}`;
+  return `${summaryPanel(m, state)}${matchRewardBreakdownComponent(state.matchProgression, state.matchId, state.profileEpoch)}${tacticalInsight(m, state)}${issue}`;
 }
