@@ -38,7 +38,7 @@ export interface ProgressionSnapshot {
   profile: PlayerProfile;
 }
 
-export type ProgressionRecordStatus = "recorded" | "already-recorded" | "stale-profile" | "unavailable" | "limit-reached";
+export type ProgressionRecordStatus = "recorded" | "already-recorded" | "stale-profile" | "invalid-input" | "unavailable" | "limit-reached";
 
 export interface ProgressionRecordResult {
   status: ProgressionRecordStatus;
@@ -140,6 +140,19 @@ export function calculateMatchReward(match: Pick<CompletedMatchInput, "target" |
 
 function isWinner(value: unknown): value is MatchWinner {
   return value === "player" || value === "opponent" || value === "draw";
+}
+
+function validatedCompletion(value: unknown): { input: CompletedMatchInput; reward: MatchReward } | null {
+  try {
+    if (!value || typeof value !== "object") return null;
+    const input = value as Partial<CompletedMatchInput>;
+    if (typeof input.matchId !== "string" || !input.matchId.trim()) return null;
+    if (input.profileEpoch !== null && (typeof input.profileEpoch !== "string" || !input.profileEpoch)) return null;
+    const reward = calculateMatchReward(input as CompletedMatchInput);
+    return { input: input as CompletedMatchInput, reward };
+  } catch {
+    return null;
+  }
 }
 
 function isReward(value: unknown): value is MatchReward {
@@ -271,17 +284,19 @@ export function createProgressionStore(
   }
 
   function recordCompletedMatch(match: CompletedMatchInput): ProgressionRecordResult {
-    const reward = calculateMatchReward(match);
-    if (!match.matchId.trim()) throw new Error("matchId must not be empty");
+    const validated = validatedCompletion(match);
+    if (!validated) return { status: "invalid-input", profile: read().profile, reward: null };
     if (!storage) return { status: "unavailable", profile: createEmptyPlayerProfile(null), reward: null };
 
     try {
+      const validMatch = validated.input;
+      const reward = validated.reward;
       const epoch = currentEpoch();
       const before = read();
-      if (match.profileEpoch !== epoch) return { status: "stale-profile", profile: before.profile, reward: null };
-      const key = recordKey(epoch, match.matchId);
+      if (validMatch.profileEpoch !== epoch) return { status: "stale-profile", profile: before.profile, reward: null };
+      const key = recordKey(epoch, validMatch.matchId);
       const existing = parseRecord(storage.getItem(key));
-      if (existing?.epoch === epoch && existing.matchId === match.matchId) {
+      if (existing?.epoch === epoch && existing.matchId === validMatch.matchId) {
         return { status: "already-recorded", profile: before.profile, reward: existing.reward };
       }
       const records = recordsFor(epoch);
@@ -290,8 +305,8 @@ export function createProgressionStore(
       const record: StoredMatchRecord = {
         version: 1,
         epoch,
-        matchId: match.matchId,
-        winner: match.winner,
+        matchId: validMatch.matchId,
+        winner: validMatch.winner,
         completedAt: now(),
         reward
       };
@@ -328,7 +343,7 @@ export function recordFinishedMatch(
   profileEpoch: string | null,
   match: Match | null
 ): MatchProgressionSummary | null {
-  if (!matchId || !profileEpoch || !match || match.phase !== "matchOver" || !match.winner) return null;
+  if (matchId === null || profileEpoch === null || !match || match.phase !== "matchOver" || !match.winner) return null;
   const result = store.recordCompletedMatch({
     matchId,
     profileEpoch,

@@ -113,4 +113,59 @@ describe("authoritative match progression transitions", () => {
     expect(state.errorMessage).toBe("");
     expect(state.matchProgression?.status).toBe("unavailable");
   });
+
+  it("keeps an invalid terminal score from throwing or adding a player reward", () => {
+    const store = createProgressionStore(localStorage, { now: () => 100 });
+    const state = createGameState();
+    state.match = winningMatch(0);
+    state.matchId = "invalid-terminal-score";
+    state.profileEpoch = store.read().profile.epoch;
+
+    resolve(state, state.match, "power", deps(store));
+
+    expect(() => vi.advanceTimersByTime(MATCH_RESOLUTION_DELAY_MS)).not.toThrow();
+    expect(state.match?.phase).toBe("matchOver");
+    expect(state.matchProgression).toMatchObject({ status: "invalid-input", reward: null, totalXp: 0 });
+    expect(state.playerProfile.completedMatches).toBe(0);
+  });
+
+  it("returns an invalid-input summary for an empty completion identity", () => {
+    const store = createProgressionStore(localStorage, { now: () => 100 });
+    const completed = { ...winningMatch(), phase: "matchOver" as const, winner: "player" as const, scores: { player: 1, opponent: 0 } };
+
+    const summary = recordFinishedMatch(store, "", store.read().profile.epoch, completed);
+
+    expect(summary).toMatchObject({ status: "invalid-input", reward: null, totalXp: 0 });
+    expect(store.read().profile.completedMatches).toBe(0);
+  });
+
+  it("does not probe localStorage while importing the orchestrator without an injected store", async () => {
+    const descriptor = Object.getOwnPropertyDescriptor(window, "localStorage");
+    if (!descriptor?.get) throw new Error("jsdom localStorage getter is unavailable");
+    const localStorageGetter = vi.fn(() => descriptor.get?.call(window) as Storage);
+    Object.defineProperty(window, "localStorage", {
+      configurable: true,
+      enumerable: descriptor.enumerable,
+      get: localStorageGetter
+    });
+
+    try {
+      vi.resetModules();
+      const orchestrator = await import("./orchestrator");
+      expect(localStorageGetter).not.toHaveBeenCalled();
+
+      const state = createGameState();
+      state.match = winningMatch();
+      state.matchId = "lazy-default-store";
+      state.profileEpoch = "initial";
+      orchestrator.resolve(state, state.match, "power", { client: {}, render: vi.fn() } as unknown as OrchestratorDeps);
+      vi.advanceTimersByTime(MATCH_RESOLUTION_DELAY_MS);
+
+      expect(localStorageGetter).toHaveBeenCalled();
+      expect(state.matchProgression).toMatchObject({ status: "recorded", reward: { totalXp: 20 } });
+    } finally {
+      vi.resetModules();
+      Object.defineProperty(window, "localStorage", descriptor);
+    }
+  });
 });

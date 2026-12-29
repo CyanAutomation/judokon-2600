@@ -30,6 +30,7 @@ function matchProgressMessage(status: ProgressionRecordStatus | null, matchId: s
   if (!matchId) return "This saved match was completed before Player XP tracking. No XP was added.";
   if (!profileEpoch) return "Player progress was unavailable when this match started. No XP was added.";
   if (status === "stale-profile") return "Player progress was reset before this match completed. No XP was added.";
+  if (status === "invalid-input") return "This match result could not be recorded because its score was invalid. No XP was added.";
   if (status === "limit-reached") return "Player progress could not save this match because browser storage is full. The match is complete.";
   if (status === "unavailable" || status === null) return "Player progress could not be saved in this browser. The match is complete.";
   return "";

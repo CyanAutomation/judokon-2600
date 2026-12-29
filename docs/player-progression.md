@@ -19,7 +19,7 @@ The profile reports completed matches, wins, losses, draws, win rate, current ma
 - `CompletedMatchInput` carries a unique `matchId`, the profile `profileEpoch` captured at match start, target, final scores, and winner.
 - `calculateMatchReward()` returns the itemized completion, round-win, victory-bonus, and total XP without storage access.
 - `ProgressionStore.read()` returns a safe profile snapshot and availability status.
-- `ProgressionStore.recordCompletedMatch()` records an outcome once per match ID and returns `recorded`, `already-recorded`, `stale-profile`, `unavailable`, or `limit-reached`.
+- `ProgressionStore.recordCompletedMatch()` records an outcome once per match ID and returns `recorded`, `already-recorded`, `stale-profile`, `invalid-input`, `unavailable`, or `limit-reached`.
 - `ProgressionStore.reset()` starts a new profile generation and clears its match records.
 - `recordFinishedMatch()` is the shared adapter from a terminal `Match` to the store input. Rendering never calculates or awards XP.
 
@@ -32,6 +32,8 @@ The profile is anonymous and stored on the current site origin. The epoch is sto
 Unique record keys let distinct completed matches in separate tabs be retained without rewriting one shared aggregate. Repeated completion with the same match ID finds the existing record and does not add XP twice. A reset changes the profile epoch; sessions started before that reset are rejected as stale. Browser storage provides no compare-and-swap, so if cloned tabs complete the *same* match ID with conflicting outcomes at precisely the same time, one record remains and its summary may reflect the last write. This cannot create two credits. Different match IDs do not share that write path.
 
 The current profile is limited to 5,000 completed match records. When full, the store does not evict IDs needed for idempotency; it declines new progression awards and tells the player to reset the profile. If storage is blocked or quota is exhausted, the match still completes and the result explains that XP could not be saved. Clearing site data removes the profile. Reset removes progression records and does not modify game preferences.
+
+Invalid completion inputs return `invalid-input` with no reward and never write a record. The pure `calculateMatchReward()` function continues to throw on invalid scoring data so callers that use the domain calculation directly cannot mistake malformed input for a valid zero-value reward.
 
 Saved active matches use a version 2 session payload and keep the match ID and profile epoch separate from the replay seed and per-round `matchNumber`. Version 1 in-progress sessions receive a fresh identity when resumed. Version 1 sessions already at `matchOver` have no progression identity and are not awarded XP retroactively. A terminal version 2 session can safely retry its idempotent record after reload.
 

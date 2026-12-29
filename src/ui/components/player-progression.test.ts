@@ -42,11 +42,14 @@ describe("Player progression UI components", () => {
   it("explains legacy and unavailable results without claiming XP was earned", () => {
     const legacy = matchRewardTakeawayComponent(null, null, null);
     const unavailable = matchRewardBreakdownComponent({ status: "unavailable", reward: null, totalXp: 0 }, "match-1", "epoch-1");
+    const invalid = matchRewardBreakdownComponent({ status: "invalid-input", reward: null, totalXp: 0 }, "match-3", "epoch-1");
     const noStorage = matchRewardTakeawayComponent(null, "match-2", null);
 
     expect(legacy).toContain("completed before Player XP tracking");
     expect(unavailable).toContain("could not be saved in this browser");
     expect(unavailable).not.toContain("+0 XP");
+    expect(invalid).toContain("score was invalid");
+    expect(invalid).not.toContain("+0 XP");
     expect(noStorage).toContain("unavailable when this match started");
   });
 

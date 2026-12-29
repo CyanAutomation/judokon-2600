@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { calculateMatchReward, createProgressionStore, PROGRESSION_EPOCH_KEY, type CompletedMatchInput } from "./progression";
 
 function completion(overrides: Partial<CompletedMatchInput> = {}): CompletedMatchInput {
@@ -25,6 +25,7 @@ describe("Player XP reward rules", () => {
 
   it("rejects incomplete or inconsistent completion data", () => {
     expect(() => calculateMatchReward(completion({ target: 0 }))).toThrow();
+    expect(() => calculateMatchReward(completion({ target: 3.5 }))).toThrow();
     expect(() => calculateMatchReward(completion({ scores: { player: -1, opponent: 1 } }))).toThrow();
     expect(() => calculateMatchReward(completion({ winner: "player", scores: { player: 2, opponent: 3 } }))).toThrow();
   });
@@ -94,6 +95,56 @@ describe("local Player XP store", () => {
     expect(store.read().status).toBe("unavailable");
     expect(store.recordCompletedMatch(completion({ profileEpoch: null })).status).toBe("unavailable");
     expect(store.reset().status).toBe("unavailable");
+  });
+
+  it.each([
+    ["non-integer target", completion({ target: 3.5 })],
+    ["negative score", completion({ scores: { player: -1, opponent: 1 }, winner: "opponent" })],
+    ["inconsistent winner", completion({ scores: { player: 2, opponent: 3 }, winner: "player" })],
+    ["empty match ID", completion({ matchId: "" })],
+    ["whitespace match ID", completion({ matchId: "  " })],
+    ["non-string match ID", { ...completion(), matchId: 42 } as unknown as CompletedMatchInput]
+  ])("returns an invalid-input result for %s without persisting a reward", (_label, input) => {
+    const store = createProgressionStore(localStorage, { now: () => 100 });
+    const epoch = store.read().profile.epoch!;
+    const attempt = { ...input, profileEpoch: epoch };
+
+    expect(() => store.recordCompletedMatch(attempt)).not.toThrow();
+    const result = store.recordCompletedMatch(attempt);
+
+    expect(result).toMatchObject({ status: "invalid-input", reward: null, profile: { totalXp: 0, completedMatches: 0 } });
+    expect(Object.keys(localStorage).filter(key => key.startsWith("judokon.playerProgression.match.v1:"))).toEqual([]);
+  });
+
+  it("validates input even when local storage is unavailable", () => {
+    const store = createProgressionStore(null);
+
+    const invalid = store.recordCompletedMatch(completion({ profileEpoch: null, target: 0 }));
+    const valid = store.recordCompletedMatch(completion({ profileEpoch: null }));
+
+    expect(invalid).toMatchObject({ status: "invalid-input", reward: null });
+    expect(valid.status).toBe("unavailable");
+  });
+
+  it("distinguishes invalid input from a storage write failure without awarding XP", () => {
+    const setItem = vi.fn(() => { throw new DOMException("Quota exceeded", "QuotaExceededError"); });
+    const storage = {
+      get length() { return localStorage.length; },
+      key: (index: number) => localStorage.key(index),
+      getItem: (key: string) => localStorage.getItem(key),
+      setItem,
+      removeItem: (key: string) => localStorage.removeItem(key),
+      clear: () => localStorage.clear()
+    } as Storage;
+    const store = createProgressionStore(storage, { now: () => 100 });
+
+    const invalid = store.recordCompletedMatch(completion({ profileEpoch: "initial", matchId: "" }));
+    const failedWrite = store.recordCompletedMatch(completion({ profileEpoch: "initial" }));
+
+    expect(invalid).toMatchObject({ status: "invalid-input", reward: null, profile: { totalXp: 0 } });
+    expect(failedWrite).toMatchObject({ status: "unavailable", reward: null, profile: { totalXp: 0 } });
+    expect(setItem).toHaveBeenCalledTimes(1);
+    expect(Object.keys(localStorage).filter(key => key.startsWith("judokon.playerProgression.match.v1:"))).toEqual([]);
   });
 
   it("reports when reset cannot switch the profile epoch and keeps the readable record", () => {
