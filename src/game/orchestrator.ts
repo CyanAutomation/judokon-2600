@@ -18,9 +18,11 @@ import { extractTacticalFeatures, type TacticalAssessmentResult } from "./tactic
 import type { Notice } from "../ui/noticeTypes";
 import { tacticalMessages } from "../ui/tacticalMessages";
 import { OFFLINE_DRAW_MESSAGE, OFFLINE_NEXT_ROUND_MESSAGE } from "../ui/offlineRecovery";
+import { createMatchId, createProgressionStore, recordFinishedMatch, type ProgressionStore } from "./progression";
 
 const DRAW_BUFFER_SIZE = 6;
 export const MATCH_RESOLUTION_DELAY_MS = 650;
+let defaultProgressionStore: ProgressionStore | undefined;
 let nextOperationId = 0;
 const currentOperations = new WeakMap<GameState, number>();
 const copyOperations = new WeakMap<GameState, symbol>();
@@ -33,6 +35,12 @@ function beginOperation(state: GameState): number {
 
 function isCurrentOperation(state: GameState, operationId: number): boolean {
   return currentOperations.get(state) === operationId;
+}
+
+function getProgressionStore(deps: OrchestratorDeps): ProgressionStore {
+  if (deps.progressionStore) return deps.progressionStore;
+  defaultProgressionStore ??= createProgressionStore();
+  return defaultProgressionStore;
 }
 
 /** Select a supported weight class deterministically from a replay seed. */
@@ -55,6 +63,7 @@ export interface OrchestratorDeps {
   renderTactical?: () => void;
   viewTactics?: () => void;
   assessTactics?: (features: ReturnType<typeof extractTacticalFeatures>) => Promise<TacticalAssessmentResult>;
+  progressionStore?: ProgressionStore;
 }
 
 /**
@@ -92,6 +101,8 @@ export async function start(
   if (state.busy) return;
 
   const operationId = beginOperation(state);
+  const progressionStore = getProgressionStore(deps);
+  const progression = progressionStore.read();
   const activeSeed = (seed ?? state.replaySeed.trim()) || crypto.randomUUID();
   state.target = points;
   state.lengthIndex = lengths.indexOf(points as (typeof lengths)[number]);
@@ -105,6 +116,11 @@ export async function start(
       : undefined;
 
   state.pendingStat = null;
+  state.matchId = createMatchId();
+  state.profileEpoch = progression.status === "available" ? progression.profile.epoch : null;
+  state.playerProfile = progression.profile;
+  state.progressionStatus = progression.status;
+  state.matchProgression = null;
   state.tacticalAssessment = null;
   state.tacticalIssue = "";
   state.history = [];
@@ -254,57 +270,97 @@ export async function next(state: GameState, match: Match, deps: OrchestratorDep
 export function resolve(state: GameState, _match: Match, stat: StatKey, deps: OrchestratorDeps): void {
   if (!state.match || state.match.phase !== "selecting" || state.pendingStat) return;
 
+  const selectedMatch = state.match;
+  const selectedMatchId = state.matchId;
   state.pendingStat = stat;
   deps.render();
 
-  window.setTimeout(() => {
-    if (!state.match || state.pendingStat !== stat) return;
+  window.setTimeout(() => finishResolution(state, selectedMatch, selectedMatchId, stat, deps), MATCH_RESOLUTION_DELAY_MS);
+}
 
-    state.result = selectStat(state.match, stat);
-    state.match = state.result.match;
-    state.history.push({
-      outcome: state.result.outcome,
-      stat,
-      roundNumber: state.match.matchNumber,
-      playerValue: state.result.playerValue,
-      opponentValue: state.result.opponentValue,
-      opponentName: `${state.match.opponent.firstname} ${state.match.opponent.surname}`.trim()
-    });
+function finishResolution(
+  state: GameState,
+  selectedMatch: Match,
+  selectedMatchId: string | null,
+  stat: StatKey,
+  deps: OrchestratorDeps
+): void {
+  if (!state.match || state.match !== selectedMatch || state.matchId !== selectedMatchId || state.pendingStat !== stat) return;
 
-    state.pendingStat = null;
-    outcomeBeep(state.result.outcome);
-    saveGameState(state);
-    deps.render();
+  const result = selectStat(state.match, stat);
+  state.result = result;
+  state.match = result.match;
+  state.history.push({
+    outcome: result.outcome,
+    stat,
+    roundNumber: result.match.matchNumber,
+    playerValue: result.playerValue,
+    opponentValue: result.opponentValue,
+    opponentName: `${result.match.opponent.firstname} ${result.match.opponent.surname}`.trim()
+  });
+  state.pendingStat = null;
+  outcomeBeep(result.outcome);
+  updateProgressionAfterResolution(state, deps);
+  saveGameState(state);
+  deps.render();
+  requestOptionalTacticalAssessment(state, deps);
+  focusResolutionAction();
+}
 
-    if (state.match.phase === "matchOver" && deps.assessTactics) {
-      const completedMatch = state.match;
-      const operationId = beginOperation(state);
-      const features = extractTacticalFeatures(completedMatch.scores, state.history);
-      const update = (result?: TacticalAssessmentResult) => {
-        if (state.match !== completedMatch || !isCurrentOperation(state, operationId)) return;
-        state.tacticalAssessment = result?.assessment ?? null;
-        state.tacticalIssue = !result || (!result.assessment && result.issue)
-          ? "Optional Dojo notes are unavailable. Your match summary is still available."
-          : "";
-        if (deps.renderTactical) deps.renderTactical();
-        else deps.render();
-        if (tacticalMessages(completedMatch, state).length) {
-          deps.notify?.({
-            key: "dojo-notes", message: "Dojo notes ready.", duration: 8000,
-            ...(deps.viewTactics ? { action: { label: "View", run: deps.viewTactics } } : {})
-          });
-        }
-      };
-      // Optional network work never blocks deterministic resolution or steals focus.
-      try {
-        void deps.assessTactics(features).then(result => update(result), () => update());
-      } catch { update(); }
-    }
+function requestOptionalTacticalAssessment(state: GameState, deps: OrchestratorDeps): void {
+  const completedMatch = state.match;
+  if (!completedMatch || completedMatch.phase !== "matchOver" || !deps.assessTactics) return;
+  const operationId = beginOperation(state);
+  const features = extractTacticalFeatures(completedMatch.scores, state.history);
+  const update = (result?: TacticalAssessmentResult) => applyTacticalAssessment(state, completedMatch, operationId, result, deps);
+  // Optional network work never blocks deterministic resolution or steals focus.
+  try {
+    void deps.assessTactics(features).then(result => update(result), () => update());
+  } catch { update(); }
+}
 
-    // Focus next/replay button for keyboard navigation
-    const root = document.querySelector<HTMLDivElement>("#app");
-    root?.querySelector<HTMLButtonElement>("#next, #replay")?.focus();
-  }, MATCH_RESOLUTION_DELAY_MS);
+function applyTacticalAssessment(
+  state: GameState,
+  completedMatch: Match,
+  operationId: number,
+  result: TacticalAssessmentResult | undefined,
+  deps: OrchestratorDeps
+): void {
+  if (state.match !== completedMatch || !isCurrentOperation(state, operationId)) return;
+  state.tacticalAssessment = result?.assessment ?? null;
+  state.tacticalIssue = tacticalAssessmentIssue(result);
+  (deps.renderTactical ?? deps.render)();
+  notifyTacticalAssessmentReady(state, completedMatch, deps);
+}
+
+function tacticalAssessmentIssue(result: TacticalAssessmentResult | undefined): string {
+  return !result || (!result.assessment && result.issue)
+    ? "Optional Dojo notes are unavailable. Your match summary is still available."
+    : "";
+}
+
+function notifyTacticalAssessmentReady(state: GameState, completedMatch: Match, deps: OrchestratorDeps): void {
+  if (!tacticalMessages(completedMatch, state).length) return;
+  deps.notify?.({
+    key: "dojo-notes", message: "Dojo notes ready.", duration: 8000,
+    ...(deps.viewTactics ? { action: { label: "View", run: deps.viewTactics } } : {})
+  });
+}
+
+function focusResolutionAction(): void {
+  const root = document.querySelector<HTMLDivElement>("#app");
+  root?.querySelector<HTMLButtonElement>("#next, #replay")?.focus();
+}
+
+function updateProgressionAfterResolution(state: GameState, deps: OrchestratorDeps): void {
+  if (!state.match || state.match.phase !== "matchOver") return;
+  const progressionStore = getProgressionStore(deps);
+  state.matchProgression = recordFinishedMatch(progressionStore, state.matchId, state.profileEpoch, state.match);
+  const progression = progressionStore.read();
+  state.playerProfile = progression.profile;
+  if (state.matchProgression?.status === "limit-reached") state.progressionStatus = "limit-reached";
+  else if (state.matchProgression?.status === "unavailable") state.progressionStatus = "unavailable";
+  else state.progressionStatus = progression.status;
 }
 
 /**
@@ -377,6 +433,9 @@ export function clearAndExit(state: GameState, deps: OrchestratorDeps): void {
   beginOperation(state);
   state.busy = false;
   state.match = null;
+  state.matchId = null;
+  state.profileEpoch = null;
+  state.matchProgression = null;
   state.result = null;
   state.tacticalAssessment = null;
   state.tacticalIssue = "";

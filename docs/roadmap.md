@@ -21,15 +21,14 @@ Draws currently leave the score unchanged and play continues to the next round. 
 
 No scoring change is included in this roadmap update. Choose a policy and its tie-repeat behavior before implementation.
 
-## Progression-enhanced scouting
+## Progression-enabled scouting (future proposal)
 
-The current scout report is free and always visible. A future progression release could make scouting an earned, opt-in reward without revealing exact opponent values:
+The first Player XP foundation now tracks completed matches locally; its API and limits are documented in [Player progression](player-progression.md). XP is not currency, and the scout report remains free and always visible. A later design could make scouting an earned, opt-in reward without revealing exact opponent values:
 
-1. Add a versioned player-profile store, initially backed by `localStorage`, with earned currency, unlocked buffs, and a migration path for a server-backed profile.
-2. Award currency only after a completed match; use a small, fixed reward for participation plus a win bonus to avoid incentivising early quits.
-3. Replace the free report with a **Scout report** buff consumed before a match. Its first level should reveal only the opponent's strongest stat; later levels could reveal a top-two set or a single stat range.
-4. Keep the report hidden by default and present it as a deliberate action with a clear cost and remaining uses. Never reveal an exact opponent value.
-5. Seed and record buff use in the match log so replayed matches remain explainable; add engine tests for reward earning, buff consumption, and the default no-scout experience.
+1. Decide separately whether any spendable currency or account synchronization belongs in the game. Player XP should not silently become currency.
+2. If scouting changes, keep it opt-in and avoid revealing exact opponent values. A future buff could reveal only the opponent's strongest stat; later levels could reveal a top-two set or a single stat range.
+3. Keep the report hidden by default and present any future use as a deliberate action with a clear cost and remaining uses.
+4. Seed and record buff use in the match log so replayed matches remain explainable; add engine tests for reward earning, buff consumption, and the default no-scout experience.
 
 If scouting gains JEV support, deterministic disclosure rules should first produce a short list of safe, pre-approved facts. JEV may rank only those candidates for relevance to the player's recent choices; it must never inspect hidden opponent values or create a new disclosure. Future Budokon playstyle metadata should be consumed as flavour/context when available and must not change stat values.
 

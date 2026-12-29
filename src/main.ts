@@ -13,7 +13,7 @@ import type { StatKey } from "./api/types";
 import { handleClickEvent, handleChangeEvent, handleIntroKeyboard, handleMatchKeyboard } from "./ui/eventHandlers";
 import type { SetupStep } from "./state";
 import { initAudio, keyboardTick, setSoundEnabled } from "./audio";
-import { createGameState, loadSavedGameState, persistPreferences, type GameState } from "./state";
+import { createGameState, loadSavedGameState, persistPreferences, saveGameState, type GameState } from "./state";
 import { renderApp } from "./ui/render";
 import { status } from "./ui/helpers/status";
 import { createStatusAnnouncer } from "./ui/statusAnnouncer";
@@ -26,6 +26,7 @@ import { registerAppServiceWorker } from "./pwa/registerServiceWorker";
 import { createUpdateNoticeCoordinator } from "./pwa/updateNotice";
 import { listenForOnlineRecovery } from "./ui/offlineRecovery";
 import { createInstallPromptController, isStandaloneApp } from "./pwa/installPrompt";
+import { createMatchId, createProgressionStore, PROGRESSION_STORAGE_PREFIX, recordFinishedMatch, type ProgressionStore } from "./game/progression";
 
 const app = document.querySelector<HTMLDivElement>("#app");
 if (!app) throw new Error("Application root is missing");
@@ -70,7 +71,11 @@ if (import.meta.env.DEV) {
 }
 
 // Initialize game state from localStorage and sessionStorage
+const progressionStore = createProgressionStore();
 const state: GameState = createGameState();
+const initialProgression = progressionStore.read();
+state.playerProfile = initialProgression.profile;
+state.progressionStatus = initialProgression.status;
 const announceStatusChange = createStatusAnnouncer(message => notifications.announce(message), status(state));
 let updateNotice: ReturnType<typeof createUpdateNoticeCoordinator> | undefined;
 const installPrompt = createInstallPromptController({
@@ -95,6 +100,22 @@ if (savedMatch) {
   state.activeSeed = savedMatch.activeSeed ?? "";
   state.activeWeight = savedMatch.activeWeight;
   state.drawBuffer = savedMatch.drawBuffer ?? [];
+  state.matchId = savedMatch.matchId ?? null;
+  state.profileEpoch = savedMatch.profileEpoch ?? null;
+  if (state.match && state.match.phase !== "matchOver" && !state.matchId) {
+    // Legacy in-progress sessions can continue as one new, awardable match.
+    state.matchId = createMatchId();
+    state.profileEpoch = initialProgression.status === "available" ? initialProgression.profile.epoch : null;
+    saveGameState(state);
+  }
+  if (state.match?.phase === "matchOver") {
+    state.matchProgression = recordFinishedMatch(progressionStore, state.matchId, state.profileEpoch, state.match);
+    const recoveredProgression = progressionStore.read();
+    state.playerProfile = recoveredProgression.profile;
+    state.progressionStatus = state.matchProgression?.status === "limit-reached"
+      ? "limit-reached"
+      : state.matchProgression?.status === "unavailable" ? "unavailable" : recoveredProgression.status;
+  }
 }
 
 // Initialize audio system
@@ -104,6 +125,11 @@ function render(): void {
   renderApp(root, state, returnValue => {
     if (returnValue === "save") handleSaveReplaySeed(state, state.seedDraft ?? state.replaySeed, deps);
     else handleCloseSeedModal(state, deps);
+  }, () => {
+    if (!state.resetProgressionOpen) return;
+    state.resetProgressionOpen = false;
+    render();
+    root.querySelector<HTMLButtonElement>("#reset-player-progress")?.focus({ preventScroll: true });
   });
   notifications.setSuspended(Boolean(state.seedModalOpen));
   announceStatusChange(status(state));
@@ -132,6 +158,7 @@ if ("serviceWorker" in navigator) {
 const deps: OrchestratorDeps = {
   client,
   render,
+  progressionStore,
   assessTactics: requestTacticalAssessment,
   notify: notice => notifications.show(notice),
   clearNotices: () => notifications.clear(),
@@ -170,7 +197,26 @@ function createClickHandlers() {
     setSetupStep: (setupStep: SetupStep) => handleSetupStepClick(state, setupStep, deps),
     openSeedModal: () => handleOpenSeedModal(state, deps),
     toggleSound: () => handleToggleSound(setSoundEnabled, deps),
-    installApp: () => { void installPrompt.install(); }
+    installApp: () => { void installPrompt.install(); },
+    openResetProgression: () => {
+      state.resetProgressionOpen = true;
+      render();
+      root.querySelector<HTMLButtonElement>("#cancel-reset-progress")?.focus({ preventScroll: true });
+    },
+    cancelResetProgression: () => {
+      state.resetProgressionOpen = false;
+      render();
+      root.querySelector<HTMLButtonElement>("#reset-player-progress")?.focus({ preventScroll: true });
+    },
+    confirmResetProgression: () => {
+      const reset = progressionStore.reset();
+      state.playerProfile = reset.profile;
+      state.progressionStatus = reset.status;
+      state.matchProgression = null;
+      state.resetProgressionOpen = false;
+      render();
+      root.querySelector<HTMLButtonElement>("#reset-player-progress")?.focus({ preventScroll: true });
+    }
   };
 }
 
@@ -239,9 +285,21 @@ root.addEventListener("change", (e) => {
   }
 });
 
+window.addEventListener("storage", event => {
+  handleProgressionStorageChange(event, state, progressionStore, render);
+});
+
 document.addEventListener("keydown", handleKeyboardEvent);
 
 render();
 if (savedMatch && state.match) {
   notifications.show({ key: "restored", message: `Match restored — round ${state.match.matchNumber}.`, duration: 6000 });
+}
+
+function handleProgressionStorageChange(event: StorageEvent, state: GameState, store: ProgressionStore, render: () => void): void {
+  if (!event.key?.startsWith(PROGRESSION_STORAGE_PREFIX)) return;
+  const updated = store.read();
+  state.playerProfile = updated.profile;
+  state.progressionStatus = updated.status;
+  if (!state.match) render();
 }

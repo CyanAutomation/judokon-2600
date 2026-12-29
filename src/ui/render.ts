@@ -8,6 +8,7 @@ import { escapeHtml as esc } from "./utils/escapeHtml";
 import { mountDojoNotesA2uiIn } from "./a2ui/dojoNotes";
 import { tacticalNotes } from "./tacticalMessages";
 import { keyboardShortcutScope } from "./components/keyboard-shortcut-scope";
+import { progressionResetDialogComponent } from "./components/player-progression";
 
 /**
  * Generate keyboard shortcut hint based on current game state
@@ -47,7 +48,41 @@ function generateSettings(state: GameState): string {
   return state.match ? "" : footerUtilities(state);
 }
 
-export function renderApp(root: HTMLElement, state: GameState, onSeedDialogClose?: (returnValue: string) => void): void {
+function renderDialogs(state: GameState): string {
+  if (state.match) return "";
+  return `${seedDialog(state)}${progressionResetDialogComponent(Boolean(state.resetProgressionOpen))}`;
+}
+
+function mountSeedDialog(root: HTMLElement, state: GameState, onClose?: (returnValue: string) => void): void {
+  if (!state.seedModalOpen) return;
+  const dialog = root.querySelector<HTMLDialogElement>("#seed-dialog");
+  if (!dialog) return;
+  dialog.addEventListener("close", () => {
+    if (root.querySelector("#seed-dialog") !== dialog) return;
+    const returnValue = dialog.returnValue;
+    dialog.returnValue = "";
+    onClose?.(returnValue);
+  }, { once: true });
+  dialog.showModal();
+}
+
+function mountProgressionResetDialog(root: HTMLElement, state: GameState, onClose?: () => void): void {
+  if (!state.resetProgressionOpen) return;
+  const dialog = root.querySelector<HTMLDialogElement>("#reset-progression-dialog");
+  if (!dialog) return;
+  dialog.addEventListener("close", () => {
+    if (root.querySelector("#reset-progression-dialog") !== dialog) return;
+    onClose?.();
+  }, { once: true });
+  dialog.showModal();
+}
+
+export function renderApp(
+  root: HTMLElement,
+  state: GameState,
+  onSeedDialogClose?: (returnValue: string) => void,
+  onProgressionDialogClose?: () => void
+): void {
   const settingsOpen = root.querySelector<HTMLDetailsElement>(".footer-settings")?.open;
   const matchDetailsOpen = root.querySelector<HTMLDetailsElement>(".match-details")?.open;
   const helpers = createHelpers(state);
@@ -59,7 +94,7 @@ export function renderApp(root: HTMLElement, state: GameState, onSeedDialogClose
     : `<h1 id="game-title" class="visually-hidden">Round ${state.match.matchNumber} match</h1><p id="status" class="${quietMatchStatus ? "visually-hidden" : "active-command"}">${esc(status(state))} <span class="block-cursor" aria-hidden="true">█</span></p>${game(state.match, state, helpers)}`;
 
   const settings = generateSettings(state);
-  const dialog = !state.match ? seedDialog(state) : "";
+  const dialog = renderDialogs(state);
   const footer = state.match
     ? `<footer class="match-footer"><div class="footer-toolbar"><span class="footer-hint">${hint}</span></div></footer>`
     : `<footer><div class="footer-toolbar"><span class="footer-hint">${hint}</span>${settings}</div></footer>`;
@@ -67,16 +102,8 @@ export function renderApp(root: HTMLElement, state: GameState, onSeedDialogClose
     ? `match-main${state.match.phase === "matchOver" ? " match-main--complete" : ""}`
     : mainClass;
   root.innerHTML = `<div class="app-scroll"><header><div class="brand">JU-DO-KON! <span aria-hidden="true">·</span> CIRCUIT 2600</div><p>${headerContext(state, helpers)}</p></header><main id="game" tabindex="-1" class="${activeMainClass}" ${keyboardShortcutScope("gameplay")}>${content}</main>${footer}${dialog}</div>`;
-  const seedDialogElement = root.querySelector<HTMLDialogElement>("#seed-dialog");
-  if (seedDialogElement && state.seedModalOpen) {
-    seedDialogElement.addEventListener("close", () => {
-      if (root.querySelector("#seed-dialog") !== seedDialogElement) return;
-      const returnValue = seedDialogElement.returnValue;
-      seedDialogElement.returnValue = "";
-      onSeedDialogClose?.(returnValue);
-    }, { once: true });
-    seedDialogElement.showModal();
-  }
+  mountSeedDialog(root, state, onSeedDialogClose);
+  mountProgressionResetDialog(root, state, onProgressionDialogClose);
   if (state.match) mountDojoNotesA2uiIn(root, tacticalNotes(state.match, state));
   const matchDetails = root.querySelector<HTMLDetailsElement>(".match-details");
   if (matchDetails) {

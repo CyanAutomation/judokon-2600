@@ -22,6 +22,9 @@ interface ButtonHandlers {
   openSeedModal?: () => void;
   toggleSound?: () => void;
   installApp?: () => void;
+  openResetProgression?: () => void;
+  cancelResetProgression?: () => void;
+  confirmResetProgression?: () => void;
 }
 
 /**
@@ -37,6 +40,9 @@ const buttonHandlers = new Map<string, ButtonHandler>([
   }],
   ["sound-enabled", (_, __, h) => h.toggleSound?.()],
   ["install-app", (_, __, h) => h.installApp?.()],
+  ["reset-player-progress", (_, __, h) => h.openResetProgression?.()],
+  ["cancel-reset-progress", (_, __, h) => h.cancelResetProgression?.()],
+  ["confirm-reset-progress", (_, __, h) => h.confirmResetProgression?.()],
   ["continue-setup", (_, state, h) => {
     if (state.busy || state.match) return;
     const step = state.setupStep ?? "mode";

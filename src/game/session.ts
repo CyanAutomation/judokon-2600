@@ -5,7 +5,10 @@ import { isMatchTiming } from "./matchTiming";
 
 export interface SavedHistoryItem { outcome: Outcome; stat: StatKey; roundNumber: number; }
 export interface SavedMatch {
-  version: 1;
+  version: 2;
+  /** Null for a legacy completed match or a run started while storage was unavailable. */
+  matchId: string | null;
+  profileEpoch: string | null;
   match: Match | null;
   result: MatchResult | null;
   history: SavedHistoryItem[];
@@ -91,7 +94,9 @@ export function stringifySavedMatch(value: SavedMatch): string { return JSON.str
  * Validation schema for SavedMatch
  */
 const savedMatchSchema = {
-  version: (v: unknown) => v === 1,
+  version: (v: unknown) => v === 1 || v === 2,
+  matchId: (v: unknown) => v === undefined || v === null || (typeof v === "string" && v.length > 0),
+  profileEpoch: (v: unknown) => v === undefined || v === null || (typeof v === "string" && v.length > 0),
   match: isMatchOrNull,
   result: (v: unknown) => v === null || isMatchResult(v),
   history: isHistory,
@@ -105,7 +110,14 @@ export function parseSavedMatch(value: string | null): SavedMatch | null {
   try {
     const parsed: unknown = JSON.parse(value);
     if (!validateSchema(parsed, savedMatchSchema)) return null;
-    const saved = parsed as unknown as SavedMatch;
+    const candidate = parsed as unknown as SavedMatch & { version: 1 | 2 };
+    if (candidate.version === 2 && !candidate.matchId && candidate.profileEpoch) return null;
+    const saved: SavedMatch = {
+      ...candidate,
+      version: 2,
+      matchId: candidate.version === 2 ? candidate.matchId ?? null : null,
+      profileEpoch: candidate.version === 2 ? candidate.profileEpoch ?? null : null
+    };
     return {
       ...saved,
       match: saved.match ? normalizeMatch(saved.match) : null,

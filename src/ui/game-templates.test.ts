@@ -5,6 +5,7 @@ import type { GameState } from "../state";
 import { game } from "./game-templates";
 import { createHelpers } from "./helpers";
 import { status } from "./helpers/status";
+import { createEmptyPlayerProfile } from "../game/progression";
 
 function state(overrides: Partial<GameState> = {}): GameState {
   return {
@@ -20,6 +21,11 @@ function state(overrides: Partial<GameState> = {}): GameState {
     busy: false,
     errorMessage: "",
     history: [],
+    matchId: null,
+    profileEpoch: null,
+    playerProfile: createEmptyPlayerProfile(),
+    progressionStatus: "available",
+    matchProgression: null,
     division: "absolute",
     mode: "classic",
     weight: "random",

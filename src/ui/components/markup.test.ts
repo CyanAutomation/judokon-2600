@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { modalDialogComponent, setupFieldsetComponent } from "./markup";
+import { metricGridComponent, modalDialogComponent, setupFieldsetComponent } from "./markup";
 
 describe("reusable semantic markup components", () => {
   it("wraps native choices in a fieldset named by its visible legend", () => {
@@ -29,5 +29,19 @@ describe("reusable semantic markup components", () => {
     expect(dialog?.getAttribute("aria-labelledby")).toBe("seed-dialog-title");
     expect(dialog?.getAttribute("role")).toBeNull();
     expect(dialog?.hasAttribute("aria-modal")).toBe(false);
+  });
+
+  it("renders reusable metrics as escaped semantic definition-list entries", () => {
+    const root = document.createElement("div");
+    root.innerHTML = metricGridComponent([
+      { label: "Player XP", value: "50 XP" },
+      { label: "Best win streak", value: '<img src=x onerror="x">' }
+    ]);
+
+    expect(root.querySelector("dl")?.className).toBe("metric-grid");
+    expect(root.querySelectorAll(".metric")).toHaveLength(2);
+    expect(root.querySelector("dt")?.textContent).toBe("Player XP");
+    expect(root.querySelectorAll("dd")[1]?.textContent).toBe('<img src=x onerror="x">');
+    expect(root.querySelector("img")).toBeNull();
   });
 });

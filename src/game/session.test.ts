@@ -7,7 +7,9 @@ const player: Judoka = { id: "player", slug: "player", firstname: "Player", surn
 const opponent: Judoka = { ...player, id: "opponent", slug: "opponent", firstname: "Opponent", surname: "Two" };
 const result = selectStat(createMatch(player, opponent, 3), "power");
 const validSavedMatch: SavedMatch = {
-  version: 1,
+  version: 2,
+  matchId: "match-1",
+  profileEpoch: "initial",
   match: result.match,
   result,
   history: [{ outcome: "player", stat: "power", roundNumber: 1 }],
@@ -23,13 +25,33 @@ function invalidSavedMatch(mutator: (saved: Record<string, unknown>) => void): s
 }
 
 describe("saved matches", () => {
+  it("migrates legacy completed sessions without an awardable match identity", () => {
+    const legacy = JSON.parse(stringifySavedMatch(validSavedMatch)) as Record<string, unknown>;
+    legacy.version = 1;
+    delete legacy.matchId;
+    delete legacy.profileEpoch;
+
+    expect(parseSavedMatch(JSON.stringify(legacy))).toMatchObject({ version: 2, matchId: null, profileEpoch: null });
+  });
+
+  it("rejects a version 2 session with only half of a progression identity", () => {
+    const invalid = JSON.parse(stringifySavedMatch(validSavedMatch)) as Record<string, unknown>;
+    invalid.matchId = null;
+    expect(parseSavedMatch(JSON.stringify(invalid))).toBeNull();
+  });
+
+  it("preserves a match ID when storage was unavailable at match start", () => {
+    const unavailableProfile = { ...validSavedMatch, profileEpoch: null };
+    expect(parseSavedMatch(stringifySavedMatch(unavailableProfile))).toMatchObject({ matchId: "match-1", profileEpoch: null });
+  });
+
   it("round-trips an active match, result history, and prefetched judoka", () => {
     expect(parseSavedMatch(stringifySavedMatch(validSavedMatch))).toEqual(validSavedMatch);
   });
 
   it.each([
     { scenario: "malformed JSON", value: stringifySavedMatch(validSavedMatch).slice(0, -1) },
-    { scenario: "unsupported version", value: invalidSavedMatch(saved => { saved.version = 2; }) },
+    { scenario: "unsupported version", value: invalidSavedMatch(saved => { saved.version = 3; }) },
     { scenario: "invalid match", value: invalidSavedMatch(saved => { (saved.match as Record<string, unknown>).phase = "finished"; }) },
     { scenario: "invalid saved result stat", value: invalidSavedMatch(saved => { (saved.result as Record<string, unknown>).stat = "stamina"; }) },
     { scenario: "invalid saved result outcome", value: invalidSavedMatch(saved => { (saved.result as Record<string, unknown>).outcome = "winner"; }) },

@@ -14,6 +14,7 @@ import { escapeHtml as esc } from "./utils/escapeHtml";
 import { championProgress, matchBreakdownContent, matchTakeaway } from "./match-templates";
 import { fighterCard } from "./fighterCard";
 import { getSoundEnabled } from "./helpers/soundStorage";
+import { matchRewardTakeawayComponent } from "./components/player-progression";
 
 /**
  * Generate score pips
@@ -156,7 +157,7 @@ function nextRoundContent(m: Match, state: GameState, helpers: Helpers): string 
 function completedMatchContent(m: Match, state: GameState, helpers: Helpers): string {
   const resolved = state.result ? resultPanel(m, state.result, helpers) : "";
   const postMatch = disclosure("Match breakdown", `<div class="post-match-summary">${matchBreakdownContent(m, state)}</div>`, "match-breakdown");
-  return `<section class="battle-primary" aria-label="Match result">${scoreboard(m, state.result)}${resolved}${matchTakeaway(m, state)}${matchActions(m, state)}${replayTools(state)}${postMatch}</section>${matchDetails(m, state, helpers)}${supportingDetails(m, state, helpers)}`;
+  return `<section class="battle-primary" aria-label="Match result">${scoreboard(m, state.result)}${resolved}${matchTakeaway(m, state)}${matchRewardTakeawayComponent(state.matchProgression, state.matchId, state.profileEpoch)}${matchActions(m, state)}${replayTools(state)}${postMatch}</section>${matchDetails(m, state, helpers)}${supportingDetails(m, state, helpers)}`;
 }
 
 function phaseContent(m: Match, state: GameState, helpers: Helpers): string {

@@ -6,6 +6,7 @@
 import type { Judoka } from "../api/types";
 import type { Match, MatchResult } from "../game/game";
 import type { GameState } from "../state";
+import { createEmptyPlayerProfile } from "../game/progression";
 
 /**
  * Creates a mock judoka for testing
@@ -82,6 +83,11 @@ export function createMockGameState(
     busy: false,
     errorMessage: "",
     history: [],
+    matchId: null,
+    profileEpoch: null,
+    playerProfile: createEmptyPlayerProfile(),
+    progressionStatus: "available",
+    matchProgression: null,
     division: "absolute",
     mode: "classic",
     weight: "random",
@@ -129,28 +135,10 @@ export function stubShowModal(): () => void {
 }
 
 /**
- * Creates a mock click event for testing
- */
-export function createClickEvent(target: Element): MouseEvent {
-  const event = new MouseEvent("click", { bubbles: true });
-  Object.defineProperty(event, "target", { value: target, enumerable: true });
-  return event;
-}
-
-/**
  * Creates a mock change event for testing
  */
 export function createChangeEvent(target: HTMLElement): Event {
   const event = new Event("change", { bubbles: true });
   Object.defineProperty(event, "target", { value: target, enumerable: true });
   return event;
-}
-
-/**
- * Creates a mock button element for testing
- */
-export function createMockButton(id: string): HTMLButtonElement {
-  const button = document.createElement("button");
-  button.id = id;
-  return button;
 }
