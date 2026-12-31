@@ -224,6 +224,18 @@ function hasConsistentGates(report, status) {
   ].every(Boolean);
 }
 
+function validatedAuditResult(report) {
+  const enforcedFailure = report.version === '4.0.1' && report.verdict === 'fail';
+  return {
+    label: { pass: 'Clean', warn: 'Warnings', fail: 'Introduced findings' }[report.verdict],
+    reason: report.verdict === 'fail'
+      ? (enforcedFailure ? 'Introduced findings fail the Fallow v4 pilot gate.' : 'Introduced findings require review (advisory, not a merge gate).')
+      : { pass: 'No counted findings in the audited scope.', warn: 'Advisory warnings require review.' }[report.verdict],
+    exit: enforcedFailure ? 1 : 0,
+    report,
+  };
+}
+
 export function classifyAudit(report, status, base, head, expectedVersion, stylingMode = 'enabled') {
   const error = reason => ({ label: 'Audit execution error', reason, exit: 2 });
   if (status !== 0 && status !== 1) return error('Fallow exited with status ' + (Number.isSafeInteger(status) ? status : 'unknown') + '.');
@@ -233,12 +245,7 @@ export function classifyAudit(report, status, base, head, expectedVersion, styli
   if (!hasValidAttribution(report.attribution, report.version)) return error('Missing or invalid finding attribution.');
   if (hasDegradedAnalysis(report, report.version)) return error('Fallow reported degraded analysis; the audit is unverified.');
   if (!hasConsistentGates(report, status)) return error('Fallow exit status or analysis gates disagree with the audit verdict.');
-  return {
-    label: { pass: 'Clean', warn: 'Warnings', fail: 'Introduced findings' }[report.verdict],
-    reason: { pass: 'No counted findings in the audited scope.', warn: 'Advisory warnings require review.', fail: 'Introduced findings require review (advisory, not a merge gate).' }[report.verdict],
-    exit: 0,
-    report,
-  };
+  return validatedAuditResult(report);
 }
 
 const list = value => Array.isArray(value) ? value : [];
