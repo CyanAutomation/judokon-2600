@@ -46,7 +46,7 @@ test('accepts captured real Fallow v3 and v4 audit reports', () => {
   assert.equal(v3.report.verdict, 'fail');
 
   const v4 = classifyAudit(capturedV4, 1, capturedV4.base_ref, capturedHead(capturedV4));
-  assert.equal(v4.exit, 0);
+  assert.equal(v4.exit, 1);
   assert.equal(v4.report.version, '4.0.1');
   assert.equal(v4.report.verdict, 'fail');
 });
@@ -123,7 +123,7 @@ test('rejects unsupported versions, malformed v4 sections, diagnostics, and exit
   assert.equal(classifyAudit(malformedV3, 1, capturedV3.base_ref, capturedHead(capturedV3)).exit, 2);
 });
 
-test('clean, warnings and introduced findings are distinct advisory outcomes', () => {
+test('legacy v3 clean, warnings and introduced findings remain advisory outcomes', () => {
   for (const [verdict, status, label] of [['pass', 0, 'Clean'], ['warn', 0, 'Warnings'], ['fail', 1, 'Introduced findings']]) {
     const result = classifyAudit(sample(verdict), status, base, head);
     assert.equal(result.label, label);
@@ -266,6 +266,16 @@ test('CLI logs captured tool diagnostics with workflow commands disabled', () =>
   }
 });
 
+test('Fallow workflow uploads after failure and fails when the validated artifact is missing', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/fallow-advisory.yml', import.meta.url), 'utf8');
+  const stepStart = workflow.indexOf('      - name: Retain validated Fallow report');
+  assert.notEqual(stepStart, -1);
+  const uploadStep = workflow.slice(stepStart).split('\n      - name: ')[0];
+  assert.match(uploadStep, /if: always\(\) && !cancelled\(\)/);
+  assert.match(uploadStep, /path: \$\{\{ runner\.temp \}\}\/fallow-validated-report\.json/);
+  assert.match(uploadStep, /if-no-files-found: error/);
+});
+
 test('structured artifact and examples are bounded, attributed, and command-safe', () => {
   const report = sample('warn');
   report.version = '3.59.1';
@@ -291,8 +301,9 @@ test('structured artifact and examples are bounded, attributed, and command-safe
   assert.doesNotMatch(summary, /SECRET_FRAGMENT|::error::|src\/inherited/);
 });
 
-test('real locked Fallow audits verify clean, warnings, findings and execution errors in a disposable Git fixture', { timeout: 30000 }, () => {
+test('real locked Fallow enforces introduced findings and preserves advisory inherited and test-file findings', { timeout: 30000 }, () => {
   const dir = mkdtempSync(join(tmpdir(), 'fallow-ci-real-'));
+  const outputDir = mkdtempSync(join(tmpdir(), 'fallow-ci-output-'));
   const script = fileURLToPath(new URL('./fallow-ci-report.mjs', import.meta.url));
   const fallow = fileURLToPath(new URL('../node_modules/fallow/bin/fallow', import.meta.url));
   const expectedVersion = JSON.parse(readFileSync(new URL('../node_modules/fallow/package.json', import.meta.url), 'utf8')).version;
@@ -315,8 +326,8 @@ test('real locked Fallow audits verify clean, warnings, findings and execution e
   };
   const audit = ref => spawnSync(process.execPath,
     [fallow, 'audit', '--base', ref, '--gate', 'new-only', '--format', 'json'], { cwd: dir, encoding: 'utf8', env });
-  const runReporter = (input, status, baseRef, headRef, artifact) =>
-    spawnSync(process.execPath, [script, input, String(status), baseRef, headRef, artifact], { cwd: dir, encoding: 'utf8', env });
+  const runReporter = (input, status, baseRef, headRef, artifact, diagnostics = '') =>
+    spawnSync(process.execPath, [script, input, String(status), baseRef, headRef, artifact, diagnostics, expectedVersion, 'enabled'], { cwd: dir, encoding: 'utf8', env });
   try {
     git('init', '-q');
     git('config', 'user.email', 'test@example.test');
@@ -329,9 +340,9 @@ test('real locked Fallow audits verify clean, warnings, findings and execution e
     const baseRef = commit('base', existing);
 
     const cases = [
-      { label: 'clean', expected: 'pass', status: 0, source: existing.replace('console.log', 'console.info') },
-      { label: 'warn', expected: 'warn', status: 0, source: existing.replace('  return -1;', '  if (x === 4) return 4;\n  return -1;') },
-      { label: 'fail', expected: 'fail', status: 1, source: existing, orphan: true },
+      { label: 'clean', expected: 'pass', status: 0, reporterStatus: 0, source: existing.replace('console.log', 'console.info') },
+      { label: 'warn', expected: 'warn', status: 0, reporterStatus: 0, source: existing.replace('  return -1;', '  if (x === 4) return 4;\n  return -1;') },
+      { label: 'fail', expected: 'fail', status: 1, reporterStatus: 1, source: existing, orphan: true },
     ];
     for (const fixture of cases) {
       git('checkout', '--detach', baseRef);
@@ -339,23 +350,65 @@ test('real locked Fallow audits verify clean, warnings, findings and execution e
       const headRef = commit(fixture.label, fixture.source);
       const run = audit(baseRef);
       assert.equal(run.status, fixture.status, run.stderr);
-      const report = JSON.parse(run.stdout);
-      assert.equal(report.verdict, fixture.expected);
-      assert.equal(report.version, expectedVersion);
-      const input = path(fixture.label + '.json');
-      const output = path(fixture.label + '-artifact.json');
+      const auditReport = JSON.parse(run.stdout);
+      assert.equal(auditReport.verdict, fixture.expected);
+      assert.equal(auditReport.version, expectedVersion);
+      const input = join(outputDir, fixture.label + '.json');
+      const output = join(outputDir, fixture.label + '-artifact.json');
+      const diagnostics = join(outputDir, fixture.label + '.stderr');
       writeFileSync(input, run.stdout);
-      const classified = runReporter(input, run.status, baseRef, headRef, output);
-      assert.equal(classified.status, 0, classified.stderr);
+      writeFileSync(diagnostics, run.stderr);
+      const classified = runReporter(input, run.status, baseRef, headRef, output, diagnostics);
+      assert.equal(classified.status, fixture.reporterStatus, classified.stderr);
+      assert.match(classified.stdout, fixture.expected === 'fail'
+        ? /::error::Introduced findings fail the Fallow v4 pilot gate\./
+        : /## Fallow: (?:Clean|Warnings)/);
       const retained = JSON.parse(readFileSync(output, 'utf8'));
       assert.equal(retained.verdict, fixture.expected);
       assert.equal(retained.base_ref, baseRef);
       assert.equal(retained.head_sha, headRef);
+      assert.equal(retained.fallow_version, expectedVersion);
+      assert.equal(retained.changed_files_count, auditReport.changed_files_count);
       if (fixture.expected === 'warn') assert.ok(retained.findings.some(finding => finding.attribution === 'worsened' && finding.name === 'choose'));
-      if (fixture.expected === 'fail') assert.ok(retained.findings.some(finding => finding.kind === 'dead_code' && finding.path === 'src/unused.js'));
+      if (fixture.expected === 'fail') {
+        assert.ok(retained.findings.some(finding => finding.kind === 'dead_code' && finding.path === 'src/unused.js'));
+        assert.equal(retained.findings_truncated, false);
+        assert.doesNotMatch(readFileSync(output, 'utf8'), /Delete this file|suppress-file/);
+      }
       // Retention errors fail even when the underlying audit is valid.
-      assert.equal(runReporter(input, run.status, baseRef, headRef, output).status, 2);
+      assert.equal(runReporter(input, run.status, baseRef, headRef, output, diagnostics).status, 2);
     }
+
+    git('checkout', '--detach', baseRef);
+    writeFileSync(path('src/legacy.js'), 'export const inheritedLegacy = 1;\n');
+    writeFileSync(path('src/example.test.js'), 'export const testOnlyHelper = 1;\n');
+    const inheritedBase = commit('inherited and test-only baseline', existing);
+    git('checkout', '--detach', inheritedBase);
+    writeFileSync(path('src/legacy.js'), 'export const inheritedLegacy = 1; // still unused\n');
+    writeFileSync(path('src/example.test.js'), 'export const testOnlyHelper = 2;\n');
+    const inheritedHead = commit('keep inherited and test-only findings advisory', existing.replace('console.log', 'console.info'));
+    const inheritedAudit = audit(inheritedBase);
+    assert.equal(inheritedAudit.status, 0, inheritedAudit.stderr);
+    const inheritedReport = JSON.parse(inheritedAudit.stdout);
+    assert.ok(['pass', 'warn'].includes(inheritedReport.verdict));
+    assert.equal(inheritedReport.attribution.dead_code_introduced, 0);
+    assert.ok(inheritedReport.attribution.dead_code_inherited > 0);
+    assert.ok(inheritedReport.dead_code.findings.some(finding =>
+      finding.location?.path === 'src/example.test.js' && finding.details?.introduced === false));
+
+    const inheritedInput = join(outputDir, 'inherited.json');
+    const inheritedOutput = join(outputDir, 'inherited-artifact.json');
+    const inheritedDiagnostics = join(outputDir, 'inherited.stderr');
+    writeFileSync(inheritedInput, inheritedAudit.stdout);
+    writeFileSync(inheritedDiagnostics, inheritedAudit.stderr);
+    const inheritedCli = runReporter(inheritedInput, inheritedAudit.status, inheritedBase, inheritedHead, inheritedOutput, inheritedDiagnostics);
+    assert.equal(inheritedCli.status, 0, inheritedCli.stderr);
+    const inheritedArtifact = JSON.parse(readFileSync(inheritedOutput, 'utf8'));
+    assert.equal(inheritedArtifact.base_ref, inheritedBase);
+    assert.equal(inheritedArtifact.head_sha, inheritedHead);
+    assert.ok(inheritedArtifact.attribution.dead_code_inherited > 0);
+    assert.doesNotMatch(JSON.stringify(inheritedArtifact.findings), /legacy\.js|example\.test\.js/);
+
     const invalid = audit('not-a-valid-ref');
     assert.equal(invalid.status, 2);
     const malformed = path('malformed.json');
@@ -366,5 +419,6 @@ test('real locked Fallow audits verify clean, warnings, findings and execution e
     assert.equal(existsSync(invalidArtifact), false);
   } finally {
     rmSync(dir, { recursive: true, force: true });
+    rmSync(outputDir, { recursive: true, force: true });
   }
 });
