@@ -266,6 +266,16 @@ test('CLI logs captured tool diagnostics with workflow commands disabled', () =>
   }
 });
 
+test('Fallow workflow uploads after failure and fails when the validated artifact is missing', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/fallow-advisory.yml', import.meta.url), 'utf8');
+  const stepStart = workflow.indexOf('      - name: Retain validated Fallow report');
+  assert.notEqual(stepStart, -1);
+  const uploadStep = workflow.slice(stepStart).split('\n      - name: ')[0];
+  assert.match(uploadStep, /if: always\(\) && !cancelled\(\)/);
+  assert.match(uploadStep, /path: \$\{\{ runner\.temp \}\}\/fallow-validated-report\.json/);
+  assert.match(uploadStep, /if-no-files-found: error/);
+});
+
 test('structured artifact and examples are bounded, attributed, and command-safe', () => {
   const report = sample('warn');
   report.version = '3.59.1';

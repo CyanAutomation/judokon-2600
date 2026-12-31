@@ -7,7 +7,7 @@ This page records only repository-specific commands and interpretation guidance.
 - The project locks Fallow 4.0.1 as a development dependency. Use `npm exec -- fallow`; do not use an unpinned `npx` invocation for routine analysis.
 - The Fallow plugin discovers this repository's `api/**/*.ts` Vercel routes as entry points; `.fallowrc.json` only supplies the local schema. Inspect the resolved setup with `npm exec -- fallow config` before trusting reachability results in API routes.
 - The separate GitHub `Fallow changed-code audit` pilot validates exact v4.0.1 `new-only` reports. A validated `fail` returns exit 1; `pass` and `warn` return 0, while inherited debt and existing/test-file findings remain advisory. Invalid or degraded reports and execution errors return exit 2. `npm run check` runs lint, tests, Markdown checks, and the production build. `npm run fallow:coverage` runs the tests with coverage, reports the combined analysis, and runs coverage-enabled health analysis in report-only mode.
-- Roll back the pilot by reverting its narrow PR; do not bypass the check. Add its stable check name to the required-check ruleset only after the pilot evidence is reviewed.
+- Before required-check activation, revert the narrow pilot PR to roll it back; do not bypass the check. After activation, prefer an advisory-only rollback PR that restores fail reports to exit 0 while keeping the exact `Fallow changed-code audit` job/check name. Do not revert this PR alone after activation, because that restores the old check name. If removing the required context is necessary, coordinate a ruleset update that removes only `Fallow changed-code audit` and preserves every pre-existing required check.
 
 ## Common local workflows
 

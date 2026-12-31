@@ -60,4 +60,4 @@ jobs:
           name: fallow-audit-${{ github.run_attempt }}
           path: ${{ runner.temp }}/fallow-validated-report.json
           retention-days: 7
-          if-no-files-found: warn
+          if-no-files-found: error
