@@ -250,7 +250,7 @@
   .opponent-intel { gap: .6rem; padding: .55rem .7rem; }
   .opponent-intel .eyebrow { font-size: .78rem; }
   .opponent-intel strong { font-size: 1rem; }
-  .decision-copy { font-size: .85rem; }
+  .decision-copy { font-size: .875rem; }
   .pocket-stats { gap: .5rem; margin-top: auto; }
   .pocket-stats .option-card { min-height: 4.1rem; gap: .35rem; padding: .5rem .7rem; }
   .pocket-stats .choice-label { font-size: 1rem; }
@@ -381,7 +381,8 @@
 .pocket-capture .preview-stage { width: 100vw; height: 100dvh; min-height: 0; overflow: auto; border: 0; }
 
 @media (prefers-reduced-motion: reduce) {
-  * { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+  .pocket-screen *,
+  .preview-toolbar * { scroll-behavior: auto; transition-duration: .01ms; animation-duration: .01ms; }
 }
 
 @media (forced-colors: active) {

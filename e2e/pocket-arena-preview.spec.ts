@@ -87,6 +87,13 @@ test("[P1] short portrait and landscape keep primary actions visible without scr
   await expectTapTarget(page.getByRole("button", { name: "Play now" }));
 });
 
+test("[P1] reduced-motion preference shortens the shared control transition", async ({ page }) => {
+  await openSample(page, "battle", 390, 844);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const duration = await page.locator(".pocket-stats .option-card").first().evaluate(element => Number.parseFloat(getComputedStyle(element).transitionDuration));
+  expect(duration).toBeLessThanOrEqual(0.00001);
+});
+
 test("[P1] 200% text can scroll naturally to the resolved primary action", async ({ page }) => {
   await openSample(page, "win", 390, 844);
   await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
