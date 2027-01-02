@@ -1,0 +1,69 @@
+# Pocket Arena prototype · Phase 1
+
+This is a standalone, interactive design prototype for the portrait-first handheld battle experience. It does not replace the live layout or start production matches.
+
+## Prototype boundaries
+
+- Open `pocket-preview.html` from the Vite development server. It is not an input to the production build, and its module refuses to run outside development mode.
+- The prototype uses fixed synthetic judoka and keeps all preview state in memory. It does not access browser storage, the Budokon API, PWA registration, progression storage, or user XP.
+- Stat resolution and round advancement call the existing `selectStat`, `createMatch`, and `nextMatch` domain functions. The sample XP card is display-only.
+- Screen markup reuses the existing `surface`, radio and stat choice, action button, and fighter detail primitives. The preview adds a separate composition and responsive stylesheet without changing live gameplay templates.
+- The developer toolbar provides Auto, Phone, Tablet, and Desktop dimensions, portrait/landscape, density and text size options, plus synthetic sample states. Presets change actual CSS container dimensions; they do not scale a screenshot or spoof a user agent. Auto fills its available width and height, then selects compact spacing for short containers.
+
+## Screenshots
+
+These PNGs were captured from real Chromium pages at the named CSS viewport sizes. The full Playwright report also attaches the captures under the existing browser-smoke artifact.
+
+### Quick Start
+
+![Quick Start at 375 by 570](assets/review/pocket-arena/quick-start-375x570.png)
+
+![Quick Start at 390 by 844](assets/review/pocket-arena/quick-start-390x844.png)
+
+![Quick Start at tablet size 768 by 1024](assets/review/pocket-arena/quick-start-768x1024.png)
+
+### Battle and resolved round
+
+![Battle at 320 by 568](assets/review/pocket-arena/battle-320x568.png)
+
+![Battle at 390 by 844](assets/review/pocket-arena/battle-390x844.png)
+
+![Battle in landscape at 844 by 390](assets/review/pocket-arena/battle-844x390.png)
+
+![Battle at desktop size 1365 by 900](assets/review/pocket-arena/battle-1365x900.png)
+
+![Resolved win at 390 by 844](assets/review/pocket-arena/result-win-390x844.png)
+
+![Resolved loss at 390 by 844](assets/review/pocket-arena/result-loss-390x844.png)
+
+![Resolved draw at 390 by 844](assets/review/pocket-arena/result-draw-390x844.png)
+
+![Completed match and sample XP at 390 by 844](assets/review/pocket-arena/match-complete-390x844.png)
+
+### Adaptation samples
+
+[Loading · 390×844](assets/review/pocket-arena/loading-390x844.png) · [Opponent pending · 375×570](assets/review/pocket-arena/pending-375x570.png) · [Load error · 390×844](assets/review/pocket-arena/error-390x844.png) · [Notification · 320×568](assets/review/pocket-arena/notification-320x568.png) · [Long fighter names · 390×844](assets/review/pocket-arena/battle-long-names-390x844.png)
+
+## Phase 2 integration recommendation
+
+Keep the live orchestration and match rules as the authority. Promote the shared screen pieces into `src/ui/` and have both the prototype harness and production `renderApp` compose those same typed components from `Match`, `MatchResult`, and the existing `GameState`. Map Quick Start into the current setup state and keep the staged setup available through the Edit disclosure. Connect stat taps to the existing resolver and `resolve` orchestration so opponent values remain hidden until commitment, pending work stays out of persisted state, and the current busy-operation guards remain in force.
+
+Use the existing match lifecycle for next round, match completion, replay, and progression. Keep `recordFinishedMatch` as the one-time XP authority, retain a new match identity on replay, preserve the active replay seed and its dataset-version caveat, and award no XP for quitting. Keep the existing service worker and install/update flow unchanged. The standalone preview must stay absent from `dist` and the PWA precache.
+
+## Phase 2 acceptance criteria
+
+- Marc approves the visual direction before the prototype is integrated into the live layout or merged.
+- Quick Start shows both modes, current settings with an Edit affordance, the compact XP summary, and one dominant Play now action. Existing staged setup remains reachable.
+- Battle keeps the scoreboard, both names and rarity labels, one-line top-two intel, and five clear stat targets visible. Opponent values remain absent from visible and accessible content until the player's commitment resolves.
+- The result screen preserves the same fighters and score, presents both compared values with an explicit win, loss, or draw, and puts a full-width Next Round action within reach.
+- Completed-match XP is awarded once for the real match identity. Replay follows the existing seed/replay behavior and uses a fresh identity. Quit follows the existing undo behavior and earns no XP.
+- The 320×568, 375×570, 390×844, 844×390, tablet, and desktop browser cases pass with real hit testing, no horizontal overflow, safe-area padding, keyboard access, and usable 200% text size.
+- Existing Chromium and WebKit gameplay smoke coverage, PWA/offline behavior, lint, type checks, unit tests, and the Fallow changed-code gate pass. Test evidence distinguishes emulated WebKit from a physical-device check.
+
+## Verification notes
+
+The preview browser tests exercise the five stat choices, Quick Start and Next Round taps with hit-point checks before activation, the completed-match replay, and the loading, pending, error, notification, and long-name states. They assert that the preview leaves local/session storage empty and makes no API requests.
+
+Local verification uses Node 26. The environment's system Chromium is available; Playwright WebKit download returned HTTP 403 (`Domain forbidden`) from the configured download hosts. **iPhone Safari not verified.** The repository's hosted browser-smoke job installs Chromium and WebKit and uploads Playwright reports and test output for review.
+
+Fallow's staged changed-code gate reports no dead code, complexity, or duplication findings. It emits a diff-risk warning for the `supportEntry` that makes this standalone development entry visible to analysis while excluding it from production analysis, plus advisory CSS findings for classes rendered from template strings.
