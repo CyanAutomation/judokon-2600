@@ -108,6 +108,46 @@ describe("inputs", () => {
       expect(strongest?.querySelector(".visually-hidden")?.textContent).toContain("Shortcut: 3");
     });
 
+    it("renders a compact star cue with accessible highest-stat context", () => {
+      const root = document.createElement("div");
+      root.innerHTML = buttonChoice({
+        label: "Power",
+        shortcut: "1",
+        value: "9",
+        data: 'data-stat="power"',
+        strongest: true,
+        strongestCue: "star"
+      });
+      const choice = root.querySelector<HTMLButtonElement>("[data-stat=power]")!;
+      const marker = choice.querySelector<HTMLElement>(".choice-marker--star")!;
+      const icon = marker.querySelector("svg")!;
+      const accessibleContext = marker.querySelector(".visually-hidden")!;
+
+      expect(choice.getAttribute("aria-pressed")).toBe("false");
+      expect(choice.classList.contains("is-strongest")).toBe(true);
+      expect(choice.textContent).not.toContain("Your best");
+      expect(icon.getAttribute("aria-hidden")).toBe("true");
+      expect(icon.getAttribute("viewBox")).toBe("0 0 16 16");
+      expect(accessibleContext.textContent).toBe("Among your highest-rated stats.");
+    });
+
+    it("keeps border-only highest-stat emphasis accessible without adding a visible marker", () => {
+      const root = document.createElement("div");
+      root.innerHTML = buttonChoice({
+        label: "Kumi-kata",
+        shortcut: "4",
+        value: "9",
+        data: 'data-stat="kumikata"',
+        strongest: true,
+        strongestCue: "border"
+      });
+      const choice = root.querySelector<HTMLButtonElement>("[data-stat=kumikata]")!;
+
+      expect(choice.querySelector(".choice-marker--star")).toBeNull();
+      expect(choice.querySelector(".visually-hidden")?.textContent).toBe("Among your highest-rated stats.");
+      expect(choice.getAttribute("aria-pressed")).toBe("false");
+    });
+
   });
 
   describe("utilityButton", () => {

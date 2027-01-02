@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#071006" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>JU-DO-KON! Pocket Arena · Developer Preview</title>
+  </head>
+  <body>
+    <div class="preview-shell" id="preview-shell">
+      <section class="preview-toolbar" aria-label="Developer preview controls">
+        <fieldset class="preview-device-controls">
+          <legend>Preview size</legend>
+          <div class="preview-device-buttons" role="group" aria-label="Device size">
+            <button type="button" class="control touch-target" data-device="auto" aria-pressed="true">Auto</button>
+            <button type="button" class="control touch-target" data-device="phone" aria-pressed="false">Phone</button>
+            <button type="button" class="control touch-target" data-device="tablet" aria-pressed="false">Tablet</button>
+            <button type="button" class="control touch-target" data-device="desktop" aria-pressed="false">Desktop</button>
+            <button type="button" class="control touch-target" id="preview-orientation" aria-label="Switch preview orientation">Portrait</button>
+          </div>
+        </fieldset>
+        <label class="preview-state-label" for="preview-state">Synthetic sample state
+          <select id="preview-state">
+            <option value="quick-start">Quick Start</option>
+            <option value="battle">Battle</option>
+            <option value="win">Round win</option>
+            <option value="loss">Round loss</option>
+            <option value="draw">Round draw</option>
+            <option value="complete">Match complete + XP</option>
+            <option value="loading">Loading</option>
+            <option value="pending">Opponent pending</option>
+            <option value="error">Load error</option>
+            <option value="notice">Notification</option>
+            <option value="long-names">Long names</option>
+          </select>
+        </label>
+        <label class="preview-state-label" for="preview-text-size">Text size
+          <select id="preview-text-size">
+            <option value="normal">Normal</option>
+            <option value="large">Large · 200%</option>
+          </select>
+        </label>
+        <label class="preview-state-label" for="preview-best-cue">Top-stat cue
+          <select id="preview-best-cue">
+            <option value="star">Star + border</option>
+            <option value="border">Border only</option>
+          </select>
+        </label>
+        <label class="preview-density-label"><input id="preview-compact" type="checkbox" /> Compact density</label>
+        <p class="preview-safety-note">Synthetic only · no storage, API, or XP writes</p>
+      </section>
+      <div class="preview-host" id="preview-host">
+        <div class="preview-stage" id="preview-stage" data-device="auto" data-orientation="portrait" data-density="comfortable" data-strongest-cue="star">
+          <div id="pocket-app" class="pocket-app"></div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/dev/pocket-arena/main.ts"></script>
+  </body>
+</html>
