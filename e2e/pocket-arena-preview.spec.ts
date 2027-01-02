@@ -5,9 +5,9 @@ import { expectNoPageOverflow, expectTapTarget, tapInView } from "./support/mobi
 
 const screenshotDirectory = process.env.POCKET_PREVIEW_SCREENSHOT_DIR;
 
-async function openSample(page: Page, state: string, width: number, height: number): Promise<void> {
+async function openSample(page: Page, state: string, width: number, height: number, cue: "star" | "border" = "star"): Promise<void> {
   await page.setViewportSize({ width, height });
-  await page.goto(`/pocket-preview.html?capture=1&state=${state}`);
+  await page.goto(`/pocket-preview.html?capture=1&state=${state}&cue=${cue}`);
 }
 
 async function capture(page: Page, info: TestInfo, name: string): Promise<void> {
@@ -69,6 +69,85 @@ test("[P1] comfortable portrait places every stat target in the lower thumb zone
   expect(geometry.lastBottom).toBeLessThan(geometry.viewportHeight - 72);
   expect(geometry.detailsTop).toBeGreaterThan(geometry.lastBottom);
   expect(geometry.detailsBottom).toBeLessThanOrEqual(geometry.viewportHeight);
+});
+
+const strongestCueSamples = [
+  { name: "320x568", width: 320, height: 568, tapStat: "power", outcome: "Round won" },
+  { name: "390x844", width: 390, height: 844, tapStat: "power", outcome: "Round won" },
+  { name: "844x390", width: 844, height: 390, tapStat: "newaza", outcome: "Round won" }
+] as const;
+
+test("[P1] strongest stats share an accessible tied cue in star and border-only viewport samples", async ({ page }, info) => {
+  for (const sample of strongestCueSamples) {
+    await openSample(page, "battle", sample.width, sample.height, "star");
+    const bestStats = ["power", "kumikata"];
+    for (const stat of ["power", "speed", "technique", "kumikata", "newaza"]) {
+      const choice = page.locator(`[data-stat="${stat}"]`);
+      await expectTapTarget(choice);
+      if (bestStats.includes(stat)) {
+        await expect(choice).toHaveClass(/\bis-strongest\b/);
+        const marker = choice.locator(".choice-marker--star svg");
+        await expect(marker).toBeVisible();
+        const markerGeometry = await marker.evaluate(element => {
+          const icon = element.getBoundingClientRect();
+          const tile = element.closest(".option-card")!.getBoundingClientRect();
+          return { iconLeft: icon.left, iconBottom: icon.bottom, tileLeft: tile.left, tileBottom: tile.bottom };
+        });
+        expect(markerGeometry.iconLeft - markerGeometry.tileLeft).toBeLessThanOrEqual(16);
+        expect(markerGeometry.tileBottom - markerGeometry.iconBottom).toBeLessThanOrEqual(20);
+        await expect(choice).toHaveAttribute("aria-pressed", "false");
+        await expect(choice).toHaveAccessibleName(/Among your highest-rated stats/);
+      } else {
+        await expect(choice).not.toHaveClass(/\bis-strongest\b/);
+        await expect(choice.locator(".choice-marker--star")).toHaveCount(0);
+      }
+    }
+    await expect(page.locator(".pocket-stats .option-card.is-strongest")).toHaveCount(2);
+    const starStyle = await page.locator('[data-stat="power"]').evaluate(element => {
+      const style = getComputedStyle(element);
+      return { borderStyle: style.borderStyle, borderWidth: style.borderTopWidth, background: style.backgroundColor, shadow: style.boxShadow };
+    });
+    expect(starStyle).toMatchObject({ borderStyle: "solid", borderWidth: "2px" });
+    expect(starStyle.shadow).not.toBe("none");
+    await capture(page, info, `battle-${sample.name}-star-cue`);
+
+    await openSample(page, "battle", sample.width, sample.height, "border");
+    for (const stat of bestStats) {
+      const choice = page.locator(`[data-stat="${stat}"]`);
+      await expectTapTarget(choice);
+      await expect(choice.locator(".choice-marker--star")).toHaveCount(0);
+      await expect(choice).toHaveAccessibleName(/Among your highest-rated stats/);
+    }
+    const borderStyle = await page.locator('[data-stat="power"]').evaluate(element => {
+      const style = getComputedStyle(element);
+      return { borderStyle: style.borderStyle, borderWidth: style.borderTopWidth, background: style.backgroundColor, shadow: style.boxShadow };
+    });
+    expect(borderStyle).toMatchObject({ borderStyle: "solid", borderWidth: "2px" });
+    expect(borderStyle.background).not.toBe(starStyle.background);
+    expect(borderStyle.shadow).toBe("none");
+    await capture(page, info, `battle-${sample.name}-border-only-cue`);
+
+    if (sample.width === 320) {
+      await page.keyboard.press("Tab");
+      const focused = page.locator('[data-stat="power"]');
+      await expect(focused).toBeFocused();
+      const outlineWidth = await focused.evaluate(element => Number.parseFloat(getComputedStyle(element).outlineWidth));
+      expect(outlineWidth).toBeGreaterThan(0);
+      await page.keyboard.press("Enter");
+    } else {
+      await tapInView(page.locator(`[data-stat="${sample.tapStat}"]`));
+    }
+    await expect(page.getByRole("heading", { name: sample.outcome })).toBeVisible();
+  }
+
+  await openSample(page, "pending", 375, 570);
+  for (const stat of ["power", "kumikata"]) {
+    const choice = page.locator(`[data-stat="${stat}"]`);
+    await expect(choice).toHaveClass(/\bis-strongest\b/);
+    await expect(choice.locator(".choice-marker--star svg")).toBeVisible();
+    await expect(choice).toBeDisabled();
+    await expect(choice).toHaveAttribute("aria-pressed", stat === "power" ? "true" : "false");
+  }
 });
 
 test("[P1] short portrait and landscape keep primary actions visible without scrolling", async ({ page }) => {
@@ -292,6 +371,14 @@ test("[P1] preview controls resize real containers and expose synthetic states o
     const rect = element.getBoundingClientRect();
     return [Math.round(rect.width), Math.round(rect.height)];
   })).toEqual([1280, 900]);
+  await page.getByLabel("Synthetic sample state").selectOption("battle");
+  const strongestCue = page.getByLabel("Top-stat cue");
+  await expect(strongestCue).toHaveValue("star");
+  await strongestCue.selectOption("border");
+  await expect(stage).toHaveAttribute("data-strongest-cue", "border");
+  await expect(page.locator('[data-stat="power"] .choice-marker--star')).toHaveCount(0);
+  await strongestCue.selectOption("star");
+  await expect(page.locator('[data-stat="power"] .choice-marker--star svg')).toBeVisible();
   await page.getByLabel("Synthetic sample state").selectOption("complete");
   await expect(page.getByRole("heading", { name: "Match complete" })).toBeVisible();
   await page.getByRole("button", { name: "Auto" }).click();

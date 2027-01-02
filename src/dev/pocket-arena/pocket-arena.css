@@ -42,6 +42,15 @@
   border: 1px solid var(--color-border-strong);
   background: var(--color-canvas);
   container: pocket-arena / size;
+  --choice-strongest-background: var(--color-control-active);
+  --choice-strongest-border-style: solid;
+  --choice-strongest-border-width: 2px;
+  --choice-strongest-border-color: var(--color-accent);
+  --choice-strongest-shadow: inset 0 0 0 1px var(--color-accent);
+}
+.preview-stage[data-strongest-cue="border"] {
+  --choice-strongest-background: var(--color-surface);
+  --choice-strongest-shadow: none;
 }
 
 .pocket-app { width: 100%; height: 100%; min-height: 100%; }
@@ -154,9 +163,11 @@
 .pocket-stats .choice-primary { align-items: center; }
 .pocket-stats .choice-label { font-family: var(--font-mono); font-size: .78rem; }
 .pocket-stats .choice-value { font-size: 1.05rem; }
-.pocket-stats .choice-meta { min-height: .7rem; }
+.pocket-stats .choice-meta { width: 100%; min-height: .7rem; }
 .pocket-stats .shortcut-hint { font-size: .64rem; }
 .pocket-stats .choice-marker { font-size: .62rem; }
+.pocket-stats .choice-marker--star { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: .8rem; height: .8rem; color: var(--color-accent); line-height: 1; }
+.pocket-stats .choice-icon { display: block; width: 100%; height: 100%; fill: currentColor; }
 .pocket-stats .option-card:last-child { grid-column: 1 / -1; }
 .pocket-stats .option-card:disabled { opacity: .5; }
 

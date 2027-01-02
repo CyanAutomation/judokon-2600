@@ -62,7 +62,7 @@ function intel(state: PocketPreviewState): string {
   return `<p class="opponent-intel"><span class="eyebrow">Opponent top two</span><strong>${esc(topStats)}</strong></p>`;
 }
 
-function statChoices(state: PocketPreviewState): string {
+function statChoices(state: PocketPreviewState, strongestCue: "star" | "border"): string {
   const strongest = strongestStats(state.match.player);
   const choices = STAT_KEYS.map((stat, index) => buttonChoice({
     label: labels[stat],
@@ -71,7 +71,8 @@ function statChoices(state: PocketPreviewState): string {
     data: `data-stat="${stat}"`,
     disabled: state.pending,
     selected: state.pendingStat === stat,
-    strongest: strongest.includes(stat)
+    strongest: strongest.includes(stat),
+    strongestCue
   })).join("");
   return `<section class="stats pocket-stats" role="group" aria-label="Stat choices">${choices}</section>`;
 }
@@ -111,10 +112,10 @@ function detailsMenu(state: PocketPreviewState): string {
   return `<details class="details-menu"><summary class="touch-target">Details &amp; options</summary><div class="details-panel">${fighterDetails(state)}${history}${glossary}${utilityOptions(state)}<p class="sample-only-note">Display-only sample · controls stay inside this preview.</p></div></details>`;
 }
 
-function battle(state: PocketPreviewState): string {
+function battle(state: PocketPreviewState, strongestCue: "star" | "border"): string {
   const description = `<p class="decision-copy">Higher rating wins the point; a tie is a draw.</p>`;
   const noticeClass = state.notice ? " has-notice" : "";
-  return `<section class="pocket-screen battle-screen${noticeClass}" data-screen="battle" aria-labelledby="screen-title">${screenHeader("Choose a stat", state.mode === "classic" ? "CLASSIC BATTLE" : "CHAMPION RUN")}${notification(state)}${scoreboard(state)}${fighterIdentities(state)}<section class="decision-section" aria-label="Round decision">${intel(state)}${description}${waitingStatus(state)}${statChoices(state)}</section>${detailsMenu(state)}</section>`;
+  return `<section class="pocket-screen battle-screen${noticeClass}" data-screen="battle" aria-labelledby="screen-title">${screenHeader("Choose a stat", state.mode === "classic" ? "CLASSIC BATTLE" : "CHAMPION RUN")}${notification(state)}${scoreboard(state)}${fighterIdentities(state)}<section class="decision-section" aria-label="Round decision">${intel(state)}${description}${waitingStatus(state)}${statChoices(state, strongestCue)}</section>${detailsMenu(state)}</section>`;
 }
 
 function resultPanel(result: MatchResult, complete: boolean): string {
@@ -141,15 +142,15 @@ function resolvedHeader(complete: boolean): string {
   return screenHeader(heading, eyebrow);
 }
 
-function resultScreen(state: PocketPreviewState, complete: boolean): string {
+function resultScreen(state: PocketPreviewState, complete: boolean, strongestCue: "star" | "border"): string {
   const result = state.result;
-  if (!result) return battle(state);
+  if (!result) return battle(state, strongestCue);
   const screenName = complete ? "complete" : "result";
   return `<section class="pocket-screen resolved-screen" data-screen="${screenName}" aria-labelledby="screen-title">${resolvedHeader(complete)}${scoreboard(state)}${fighterIdentities(state)}${resultPanel(result, complete)}${xpTakeaway(complete)}<div class="pocket-actions">${resultAction(complete)}</div>${detailsMenu(state)}</section>`;
 }
 
-export function renderPocketPreview(state: PocketPreviewState): string {
+export function renderPocketPreview(state: PocketPreviewState, strongestCue: "star" | "border" = "star"): string {
   if (state.screen === "quick-start") return quickStart(state);
-  if (state.screen === "battle") return battle(state);
-  return resultScreen(state, state.screen === "complete");
+  if (state.screen === "battle") return battle(state, strongestCue);
+  return resultScreen(state, state.screen === "complete", strongestCue);
 }

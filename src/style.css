@@ -225,9 +225,11 @@ summary:focus-visible,
 }
 
 .control--choice.is-strongest:not(.is-selected) {
-  border-style: dashed;
-  border-color: var(--color-accent);
-  background: var(--color-surface-raised);
+  border-style: var(--choice-strongest-border-style, dashed);
+  border-width: var(--choice-strongest-border-width, 1px);
+  border-color: var(--choice-strongest-border-color, var(--color-accent));
+  background: var(--choice-strongest-background, var(--color-surface-raised));
+  box-shadow: var(--choice-strongest-shadow, none);
 }
 
 .intro {
@@ -600,7 +602,7 @@ summary:focus-visible,
 .choice-meta { display: flex; align-items: center; justify-content: space-between; gap: var(--space-1); min-height: 1rem; }
 .stats .option-card .choice-meta .choice-marker { min-width: 0; overflow-wrap: anywhere; font-size: .875rem; line-height: 1.1; }
 .choice-meta .shortcut-hint { flex: 0 0 auto; }
-.stats .option-card.is-strongest:not(.is-selected) { background: var(--color-control-active); }
+.stats .option-card.is-strongest:not(.is-selected) { background: var(--choice-strongest-background, var(--color-control-active)); }
 
 .scout-report {
   display: flex;

@@ -41,11 +41,17 @@
             <option value="large">Large · 200%</option>
           </select>
         </label>
+        <label class="preview-state-label" for="preview-best-cue">Top-stat cue
+          <select id="preview-best-cue">
+            <option value="star">Star + border</option>
+            <option value="border">Border only</option>
+          </select>
+        </label>
         <label class="preview-density-label"><input id="preview-compact" type="checkbox" /> Compact density</label>
         <p class="preview-safety-note">Synthetic only · no storage, API, or XP writes</p>
       </section>
       <div class="preview-host" id="preview-host">
-        <div class="preview-stage" id="preview-stage" data-device="auto" data-orientation="portrait" data-density="comfortable">
+        <div class="preview-stage" id="preview-stage" data-device="auto" data-orientation="portrait" data-density="comfortable" data-strongest-cue="star">
           <div id="pocket-app" class="pocket-app"></div>
         </div>
       </div>

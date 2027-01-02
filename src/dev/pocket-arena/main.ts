@@ -15,11 +15,17 @@ if (!import.meta.env.DEV) throw new Error("Pocket Arena preview is only availabl
 
 type DevicePreset = "auto" | "phone" | "tablet" | "desktop";
 type Orientation = "portrait" | "landscape";
+type StrongestCue = "star" | "border";
 let scenario: PreviewScenario = "quick-start";
 let model = createPocketPreviewState(scenario);
 let device: DevicePreset = "auto";
 let orientation: Orientation = "portrait";
 let manualOrientation = false;
+const requestedCue = new URL(window.location.href).searchParams.get("cue");
+let strongestCue: StrongestCue = requestedCue === "border" ? "border" : "star";
+stage.dataset.strongestCue = strongestCue;
+const strongestCueControl = document.querySelector<HTMLSelectElement>("#preview-best-cue");
+if (strongestCueControl) strongestCueControl.value = strongestCue;
 
 const requestedScenario = new URL(window.location.href).searchParams.get("state");
 if (isPreviewScenario(requestedScenario)) {
@@ -53,7 +59,7 @@ function focusAfterRender(focusId?: string): void {
 
 function render(focusId?: string): void {
   const detailsOpen = detailsMenuIsOpen();
-  app.innerHTML = renderPocketPreview(model);
+  app.innerHTML = renderPocketPreview(model, strongestCue);
   restoreOpenDetails(detailsOpen);
   refreshSettingsSummary();
   focusAfterRender(focusId);
@@ -294,6 +300,14 @@ document.querySelector<HTMLSelectElement>("#preview-state")?.addEventListener("c
   if (!isPreviewScenario(value)) return;
   scenario = value;
   model = createPocketPreviewState(scenario);
+  render();
+});
+
+strongestCueControl?.addEventListener("change", event => {
+  const value = (event.currentTarget as HTMLSelectElement).value;
+  if (value !== "star" && value !== "border") return;
+  strongestCue = value;
+  stage.dataset.strongestCue = strongestCue;
   render();
 });
 

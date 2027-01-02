@@ -40,6 +40,16 @@ These PNGs were captured from real Chromium pages at the named CSS viewport size
 
 ![Battle at desktop size 1365 by 900](assets/review/pocket-arena/battle-1365x900.png)
 
+#### Top-stat emphasis comparison
+
+The filled star plus the solid green border is the recommended cue. It keeps tied highest stats equal, makes them easy to pick out at a glance, and leaves the other cards quieter. It marks the player's highest stat rating; it does not predict the round result. The border-only version is included for direct comparison. Both keep the stat buttons and their hit areas unchanged.
+
+| Viewport | Filled star + border | Border only |
+| --- | --- | --- |
+| 320×568 | [Open screenshot](assets/review/pocket-arena/battle-320x568-star-cue.png) | [Open screenshot](assets/review/pocket-arena/battle-320x568-border-only-cue.png) |
+| 390×844 | [Open screenshot](assets/review/pocket-arena/battle-390x844-star-cue.png) | [Open screenshot](assets/review/pocket-arena/battle-390x844-border-only-cue.png) |
+| 844×390 landscape | [Open screenshot](assets/review/pocket-arena/battle-844x390-star-cue.png) | [Open screenshot](assets/review/pocket-arena/battle-844x390-border-only-cue.png) |
+
 ![Resolved win at 390 by 844](assets/review/pocket-arena/result-win-390x844.png)
 
 ![Resolved loss at 390 by 844](assets/review/pocket-arena/result-loss-390x844.png)
@@ -70,8 +80,8 @@ Use the existing match lifecycle for next round, match completion, replay, and p
 
 ## Verification notes
 
-The preview browser tests exercise all five stat choices with real hit-point checks, assert the final stat target is in the lower thumb zone at 390×844, and verify Quick Start and Next Round at compact portrait and short landscape sizes without scrolling. A 200% text test confirms the result action remains reachable by natural scrolling. The suite also covers replay, loading, pending, error, notification, long-name, and developer control states, and asserts empty local/session storage and no API requests.
+The preview browser tests exercise all five stat choices with real hit-point checks, assert the final stat target is in the lower thumb zone at 390×844, and verify Quick Start and Next Round at compact portrait and short landscape sizes without scrolling. The top-stat cue regression checks tied stats, non-best stats, accessible context, keyboard focus and activation, pressed and disabled states, and compares the star and border-only treatments at 320×568, 390×844, and 844×390. A 200% text test confirms the result action remains reachable by natural scrolling. The suite also covers replay, loading, pending, error, notification, long-name, and developer control states, and asserts empty local/session storage and no API requests.
 
-Local verification uses Node 26 and system Chromium. Playwright WebKit download returned HTTP 403 (`Domain forbidden`) from the configured download hosts. The named `pocket-preview-webkit` project runs the same preview test matrix in the repository's hosted Chromium and WebKit browser-smoke job, which uploads the report and screenshots. **iPhone Safari not verified.**
+The fresh glyph revision's local preview suite used system Chromium at `/usr/bin/chromium` and passed 25/25 tests; it wrote the screenshots linked above. Playwright WebKit is not installed in this workspace. The named `pocket-preview-webkit` project runs the same preview matrix in the repository's hosted Chromium and WebKit browser-smoke job, which uploads the report and screenshots. **iPhone Safari not verified.**
 
-Fallow's staged changed-code gate reports no new findings. The full-branch audit returns `warn`: it reports 10 advisory `css-dead-surface` findings for classes emitted by the TypeScript HTML templates, which static CSS scanning cannot connect to those runtime strings. I reviewed these against the generated markup; they are used surfaces. The audit found no remaining selector-complexity or token-drift findings. Its separate `weakened-test` diff-risk warning is for `.fallowrc.json`'s `supportEntry` for this development-only entry; that keeps the standalone prototype in Fallow's analysis even though it is intentionally absent from production imports and output.
+The staged Fallow gate exits successfully with no new blocking findings; its test-only estimated-CRAP notices remain non-gating. The full-branch audit returns `warn`: it reports 39 candidate `css-dead-surface` selectors for classes emitted by the TypeScript HTML templates, which static CSS scanning cannot connect to those runtime strings. I checked those surfaces against the generated markup in `templates.ts`; they are used. The audit also retains inherited selector-complexity advisories. This refinement adds no selector-complexity warning. The separate `weakened-test` diff-risk warning for `.fallowrc.json`'s `supportEntry` remains visible; it keeps the standalone preview entry in Fallow's analysis even though the entry is intentionally absent from production imports and output.

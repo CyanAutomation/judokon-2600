@@ -28,6 +28,7 @@ export type ButtonChoiceConfig = {
   disabled?: boolean;
   selected?: boolean;
   strongest?: boolean;
+  strongestCue?: "label" | "star" | "border";
 };
 
 const attributes = (values: Record<string, string> = {}): string =>
@@ -36,8 +37,15 @@ const attributes = (values: Record<string, string> = {}): string =>
     .join("");
 
 export function buttonChoice(config: ButtonChoiceConfig): string {
-  const { label, shortcut, value, data, disabled = false, selected = false, strongest = false } = config;
-  return `<button type="button" class="control control--choice action-button touch-target option-card ${selected ? "is-selected" : ""} ${strongest ? "is-strongest" : ""}" ${data} ${disabled ? "disabled" : ""} aria-pressed="${selected}"><span class="choice-primary"><span class="choice-label">${escapeHtml(label)}</span><strong class="choice-value">${escapeHtml(value)}</strong></span><span class="choice-meta">${strongest ? '<em class="choice-marker">Your best</em>' : ""}${shortcutHint(shortcut)}</span></button>`;
+  const { label, shortcut, value, data, disabled = false, selected = false, strongest = false, strongestCue = "label" } = config;
+  const marker = !strongest
+    ? ""
+    : strongestCue === "star"
+      ? '<span class="choice-marker choice-marker--star"><svg class="choice-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 1.15 9.9 5.55l4.75.4-3.6 3.1 1.08 4.65L8 11.2l-4.13 2.5L4.95 9.05l-3.6-3.1 4.75-.4L8 1.15Z" fill="currentColor"/></svg><span class="visually-hidden">Among your highest-rated stats.</span></span>'
+      : strongestCue === "border"
+        ? '<span class="visually-hidden">Among your highest-rated stats.</span>'
+        : '<em class="choice-marker">Your best</em>';
+  return `<button type="button" class="control control--choice action-button touch-target option-card ${selected ? "is-selected" : ""} ${strongest ? "is-strongest" : ""}" ${data} ${disabled ? "disabled" : ""} aria-pressed="${selected}"><span class="choice-primary"><span class="choice-label">${escapeHtml(label)}</span><strong class="choice-value">${escapeHtml(value)}</strong></span><span class="choice-meta">${marker}${shortcutHint(shortcut)}</span></button>`;
 }
 
 export function utilityButton(id: string, label: string, pressed?: boolean): string {
