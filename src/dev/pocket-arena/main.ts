@@ -6,12 +6,13 @@ import type { StatKey } from "../../api/types";
 import { createPocketPreviewState, isPreviewScenario, pocketOpponent, pocketPlayer, type PocketPreviewState, type PreviewScenario } from "./fixtures";
 import { renderPocketPreview } from "./templates";
 
+if (!import.meta.env.DEV) throw new Error("Pocket Arena preview is only available in the development server");
+
 const stageElement = document.querySelector<HTMLDivElement>("#preview-stage");
 const appElement = document.querySelector<HTMLDivElement>("#pocket-app");
 if (!stageElement || !appElement) throw new Error("Pocket Arena preview shell is missing");
 const stage = stageElement;
 const app = appElement;
-if (!import.meta.env.DEV) throw new Error("Pocket Arena preview is only available in the development server");
 
 type DevicePreset = "auto" | "phone" | "tablet" | "desktop";
 type Orientation = "portrait" | "landscape";

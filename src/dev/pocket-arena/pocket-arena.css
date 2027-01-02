@@ -159,14 +159,14 @@
 .opponent-intel strong { min-width: 0; color: var(--color-draw); font-family: var(--font-mono); font-size: .76rem; overflow-wrap: anywhere; }
 .decision-copy { color: var(--color-subtle); font-size: .74rem; line-height: 1.3; }
 .pocket-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem; margin: 0; }
-.pocket-stats .option-card { min-height: 2.95rem; justify-content: center; gap: .2rem; padding: .35rem .5rem; }
+.pocket-stats .option-card { position: relative; min-height: 2.95rem; justify-content: center; gap: .2rem; padding: .35rem .5rem; }
 .pocket-stats .choice-primary { align-items: center; }
 .pocket-stats .choice-label { font-family: var(--font-mono); font-size: .78rem; }
 .pocket-stats .choice-value { font-size: 1.05rem; }
 .pocket-stats .choice-meta { width: 100%; min-height: .7rem; }
 .pocket-stats .shortcut-hint { font-size: .64rem; }
 .pocket-stats .choice-marker { font-size: .62rem; }
-.pocket-stats .choice-marker--star { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: .8rem; height: .8rem; color: var(--color-accent); line-height: 1; }
+.pocket-stats .choice-marker--star { position: absolute; inset-block-start: .35rem; inset-inline-end: .35rem; display: inline-flex; width: 16px; height: 16px; align-items: center; justify-content: center; color: var(--color-accent); line-height: 1; pointer-events: none; }
 .pocket-stats .choice-icon { display: block; width: 100%; height: 100%; fill: currentColor; }
 .pocket-stats .option-card:last-child { grid-column: 1 / -1; }
 .pocket-stats .option-card:disabled { opacity: .5; }

@@ -70,8 +70,8 @@ const longNameOpponent: Judoka = {
 };
 
 const initialHistory: PreviewHistoryItem[] = [
-  { roundNumber: 1, stat: "power", outcome: "player", playerValue: 9, opponentValue: 6, opponentName: "Mikaela Shiffrin" },
-  { roundNumber: 2, stat: "speed", outcome: "opponent", playerValue: 7, opponentValue: 9, opponentName: "Mikaela Shiffrin" }
+  { roundNumber: 1, stat: "power", outcome: "player", playerValue: 9, opponentValue: 6, opponentName: "Denis Vieru" },
+  { roundNumber: 2, stat: "speed", outcome: "opponent", playerValue: 7, opponentValue: 9, opponentName: "Denis Vieru" }
 ];
 
 const completeHistory: PreviewHistoryItem[] = [

@@ -1,13 +1,20 @@
 import { mkdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import type { PreviewScenario } from "../src/dev/pocket-arena/fixtures";
 import { expectNoPageOverflow, expectTapTarget, tapInView } from "./support/mobile";
 
 const screenshotDirectory = process.env.POCKET_PREVIEW_SCREENSHOT_DIR;
+type StrongestCue = "star" | "border";
 
-async function openSample(page: Page, state: string, width: number, height: number, cue: "star" | "border" = "star"): Promise<void> {
+function sampleUrl(state: PreviewScenario, cue: StrongestCue): string {
+  const query = new URLSearchParams({ capture: "1", state, cue });
+  return `/pocket-preview.html?${query.toString()}`;
+}
+
+async function openSample(page: Page, state: PreviewScenario, width: number, height: number, cue: StrongestCue = "star"): Promise<void> {
   await page.setViewportSize({ width, height });
-  await page.goto(`/pocket-preview.html?capture=1&state=${state}&cue=${cue}`);
+  await page.goto(sampleUrl(state, cue));
 }
 
 async function capture(page: Page, info: TestInfo, name: string): Promise<void> {
@@ -91,10 +98,19 @@ test("[P1] strongest stats share an accessible tied cue in star and border-only 
         const markerGeometry = await marker.evaluate(element => {
           const icon = element.getBoundingClientRect();
           const tile = element.closest(".option-card")!.getBoundingClientRect();
-          return { iconLeft: icon.left, iconBottom: icon.bottom, tileLeft: tile.left, tileBottom: tile.bottom };
+          return {
+            width: icon.width,
+            height: icon.height,
+            rightInset: tile.right - icon.right,
+            topInset: icon.top - tile.top
+          };
         });
-        expect(markerGeometry.iconLeft - markerGeometry.tileLeft).toBeLessThanOrEqual(16);
-        expect(markerGeometry.tileBottom - markerGeometry.iconBottom).toBeLessThanOrEqual(20);
+        expect(markerGeometry.width).toBe(16);
+        expect(markerGeometry.height).toBe(16);
+        expect(markerGeometry.rightInset).toBeGreaterThanOrEqual(4);
+        expect(markerGeometry.rightInset).toBeLessThanOrEqual(10);
+        expect(markerGeometry.topInset).toBeGreaterThanOrEqual(4);
+        expect(markerGeometry.topInset).toBeLessThanOrEqual(10);
         await expect(choice).toHaveAttribute("aria-pressed", "false");
         await expect(choice).toHaveAccessibleName(/Among your highest-rated stats/);
       } else {
@@ -109,6 +125,10 @@ test("[P1] strongest stats share an accessible tied cue in star and border-only 
     });
     expect(starStyle).toMatchObject({ borderStyle: "solid", borderWidth: "2px" });
     expect(starStyle.shadow).not.toBe("none");
+    const starTileGeometry = await page.locator(".pocket-stats .option-card").evaluateAll(elements => elements.map(element => {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      return { x, y, width, height };
+    }));
     await capture(page, info, `battle-${sample.name}-star-cue`);
 
     await openSample(page, "battle", sample.width, sample.height, "border");
@@ -125,6 +145,11 @@ test("[P1] strongest stats share an accessible tied cue in star and border-only 
     expect(borderStyle).toMatchObject({ borderStyle: "solid", borderWidth: "2px" });
     expect(borderStyle.background).not.toBe(starStyle.background);
     expect(borderStyle.shadow).toBe("none");
+    const borderTileGeometry = await page.locator(".pocket-stats .option-card").evaluateAll(elements => elements.map(element => {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      return { x, y, width, height };
+    }));
+    expect(borderTileGeometry).toEqual(starTileGeometry);
     await capture(page, info, `battle-${sample.name}-border-only-cue`);
 
     if (sample.width === 320) {
@@ -348,8 +373,12 @@ test("[P1] pending, error, notification, long names, help, sound, quit, and keyb
 
 test("[P1] preview controls resize real containers and expose synthetic states only", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/pocket-preview.html");
+  const unsafeRuntimeState = "notice&cue=border" as unknown as PreviewScenario;
+  await page.goto(sampleUrl(unsafeRuntimeState, "star"));
   const stage = page.locator("#preview-stage");
+  await expect(stage).toHaveAttribute("data-strongest-cue", "star");
+  await expect(page.getByRole("heading", { name: "Quick Start" })).toBeVisible();
+  await page.goto("/pocket-preview.html");
   await expect(page.getByText(/Synthetic only · no storage, API, or XP writes/)).toBeVisible();
   await page.getByRole("button", { name: "Phone" }).click();
   await expect.poll(() => stage.evaluate(element => {
@@ -372,6 +401,15 @@ test("[P1] preview controls resize real containers and expose synthetic states o
     return [Math.round(rect.width), Math.round(rect.height)];
   })).toEqual([1280, 900]);
   await page.getByLabel("Synthetic sample state").selectOption("battle");
+  await page.locator(".details-menu > summary").click();
+  await page.locator(".detail-disclosure > summary").first().click();
+  const historyRounds = page.locator(".preview-history li");
+  await expect(historyRounds).toHaveCount(2);
+  for (const round of await historyRounds.all()) {
+    await expect(round).toContainText("Denis Vieru");
+    await expect(round).not.toContainText("Mikaela Shiffrin");
+  }
+  await page.locator(".details-menu > summary").click();
   const strongestCue = page.getByLabel("Top-stat cue");
   await expect(strongestCue).toHaveValue("star");
   await strongestCue.selectOption("border");

@@ -42,13 +42,13 @@ These PNGs were captured from real Chromium pages at the named CSS viewport size
 
 #### Top-stat emphasis comparison
 
-The filled star plus the solid green border is the recommended cue. It keeps tied highest stats equal, makes them easy to pick out at a glance, and leaves the other cards quieter. It marks the player's highest stat rating; it does not predict the round result. The border-only version is included for direct comparison. Both keep the stat buttons and their hit areas unchanged.
+The recommended cue is a 16px filled star in the upper-right tile corner, paired with a solid green border and inset highlight. It keeps tied highest stats equal, makes them easy to pick out at a glance, and leaves the other cards quieter. The star marks the player's highest stat rating; it does not predict the round result. The earlier lower-left position is retained as a real screenshot for comparison. Tile geometry and hit areas are identical between the two star positions and the border-only variant.
 
-| Viewport | Filled star + border | Border only |
-| --- | --- | --- |
-| 320×568 | [Open screenshot](assets/review/pocket-arena/battle-320x568-star-cue.png) | [Open screenshot](assets/review/pocket-arena/battle-320x568-border-only-cue.png) |
-| 390×844 | [Open screenshot](assets/review/pocket-arena/battle-390x844-star-cue.png) | [Open screenshot](assets/review/pocket-arena/battle-390x844-border-only-cue.png) |
-| 844×390 landscape | [Open screenshot](assets/review/pocket-arena/battle-844x390-star-cue.png) | [Open screenshot](assets/review/pocket-arena/battle-844x390-border-only-cue.png) |
+| Viewport | Earlier lower-left star | Recommended upper-right star + border | Border only |
+| --- | --- | --- | --- |
+| 320×568 | [Open screenshot](assets/review/pocket-arena/battle-320x568-star-lower-left.png) | [Open screenshot](assets/review/pocket-arena/battle-320x568-star-cue.png) | [Open screenshot](assets/review/pocket-arena/battle-320x568-border-only-cue.png) |
+| 390×844 | [Open screenshot](assets/review/pocket-arena/battle-390x844-star-lower-left.png) | [Open screenshot](assets/review/pocket-arena/battle-390x844-star-cue.png) | [Open screenshot](assets/review/pocket-arena/battle-390x844-border-only-cue.png) |
+| 844×390 landscape | — | [Open screenshot](assets/review/pocket-arena/battle-844x390-star-cue.png) | [Open screenshot](assets/review/pocket-arena/battle-844x390-border-only-cue.png) |
 
 ![Resolved win at 390 by 844](assets/review/pocket-arena/result-win-390x844.png)
 
@@ -84,4 +84,6 @@ The preview browser tests exercise all five stat choices with real hit-point che
 
 The fresh glyph revision's local preview suite used system Chromium at `/usr/bin/chromium` and passed 25/25 tests; it wrote the screenshots linked above. Playwright WebKit is not installed in this workspace. The named `pocket-preview-webkit` project runs the same preview matrix in the repository's hosted Chromium and WebKit browser-smoke job, which uploads the report and screenshots. **iPhone Safari not verified.**
 
-The staged Fallow gate exits successfully with no new blocking findings; its test-only estimated-CRAP notices remain non-gating. The full-branch audit returns `warn`: it reports 39 candidate `css-dead-surface` selectors for classes emitted by the TypeScript HTML templates, which static CSS scanning cannot connect to those runtime strings. I checked those surfaces against the generated markup in `templates.ts`; they are used. The audit also retains inherited selector-complexity advisories. This refinement adds no selector-complexity warning. The separate `weakened-test` diff-risk warning for `.fallowrc.json`'s `supportEntry` remains visible; it keeps the standalone preview entry in Fallow's analysis even though the entry is intentionally absent from production imports and output.
+The full PR Fallow v4.0.1 audit against `main` returns `warn` (75 findings across 40 changed files). Its 39 `css-dead-surface` findings split into 10 introduced preview classes and 29 existing classes in `src/style.css`. The 10 preview findings are static-scanner false positives: `templates.ts` and the shared `ui/buttons.ts` primitive emit these classes in generated markup, including the parameterized `outcome-${result.outcome}` and `rarity-${rarity}` forms; the real browser screenshots and preview tests exercise the rendered screens. The other 29 surface warnings, all 32 selector-complexity advisories, one duplicate-block warning, and one token-drift warning are in the production stylesheet and attributed to `main`. Fallow reports no introduced selector-complexity warning. Its two test complexity advisories are also attributed to `main`.
+
+The separate `weakened-test` diff-risk warning for `.fallowrc.json`'s `supportEntry` remains visible: it keeps the standalone preview entry in Fallow's analysis even though that entry is intentionally absent from production imports and output. No finding is suppressed and no Fallow threshold is weakened. The staged audit for this follow-up exited successfully with no introduced findings; against the previous draft head, it classifies the 10 existing preview surface warnings as inherited.

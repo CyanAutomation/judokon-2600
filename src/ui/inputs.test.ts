@@ -118,15 +118,17 @@ describe("inputs", () => {
         strongest: true,
         strongestCue: "star"
       });
-      const choice = root.querySelector<HTMLButtonElement>("[data-stat=power]");
-      const marker = choice?.querySelector<HTMLElement>(".choice-marker--star");
+      const choice = root.querySelector<HTMLButtonElement>("[data-stat=power]")!;
+      const marker = choice.querySelector<HTMLElement>(".choice-marker--star")!;
+      const icon = marker.querySelector("svg")!;
+      const accessibleContext = marker.querySelector(".visually-hidden")!;
 
-      expect(choice?.getAttribute("aria-pressed")).toBe("false");
-      expect(choice?.classList.contains("is-strongest")).toBe(true);
-      expect(choice?.textContent).not.toContain("Your best");
-      expect(marker?.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
-      expect(marker?.querySelector("svg")?.getAttribute("viewBox")).toBe("0 0 16 16");
-      expect(marker?.querySelector(".visually-hidden")?.textContent).toBe("Among your highest-rated stats.");
+      expect(choice.getAttribute("aria-pressed")).toBe("false");
+      expect(choice.classList.contains("is-strongest")).toBe(true);
+      expect(choice.textContent).not.toContain("Your best");
+      expect(icon.getAttribute("aria-hidden")).toBe("true");
+      expect(icon.getAttribute("viewBox")).toBe("0 0 16 16");
+      expect(accessibleContext.textContent).toBe("Among your highest-rated stats.");
     });
 
     it("keeps border-only highest-stat emphasis accessible without adding a visible marker", () => {
@@ -139,11 +141,11 @@ describe("inputs", () => {
         strongest: true,
         strongestCue: "border"
       });
-      const choice = root.querySelector<HTMLButtonElement>("[data-stat=kumikata]");
+      const choice = root.querySelector<HTMLButtonElement>("[data-stat=kumikata]")!;
 
-      expect(choice?.querySelector(".choice-marker--star")).toBeNull();
-      expect(choice?.querySelector(".visually-hidden")?.textContent).toBe("Among your highest-rated stats.");
-      expect(choice?.getAttribute("aria-pressed")).toBe("false");
+      expect(choice.querySelector(".choice-marker--star")).toBeNull();
+      expect(choice.querySelector(".visually-hidden")?.textContent).toBe("Among your highest-rated stats.");
+      expect(choice.getAttribute("aria-pressed")).toBe("false");
     });
 
   });
