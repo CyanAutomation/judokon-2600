@@ -146,7 +146,7 @@
 
 .decision-section { display: grid; gap: .38rem; min-width: 0; }
 .opponent-intel { display: flex; align-items: baseline; gap: .45rem; margin: 0; padding: .3rem .45rem; border-inline-start: 2px solid var(--color-draw); background: var(--color-surface); }
-.opponent-intel .eyebrow { color: var(--color-muted); font-size: .66rem; white-space: nowrap; }
+.opponent-intel .eyebrow { color: var(--color-muted); font-size: .68rem; white-space: nowrap; }
 .opponent-intel strong { min-width: 0; color: var(--color-draw); font-family: var(--font-mono); font-size: .76rem; overflow-wrap: anywhere; }
 .decision-copy { color: var(--color-subtle); font-size: .74rem; line-height: 1.3; }
 .pocket-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem; margin: 0; }
@@ -155,7 +155,7 @@
 .pocket-stats .choice-label { font-family: var(--font-mono); font-size: .78rem; }
 .pocket-stats .choice-value { font-size: 1.05rem; }
 .pocket-stats .choice-meta { min-height: .7rem; }
-.pocket-stats .shortcut-hint { font-size: .65rem; }
+.pocket-stats .shortcut-hint { font-size: .64rem; }
 .pocket-stats .choice-marker { font-size: .62rem; }
 .pocket-stats .option-card:last-child { grid-column: 1 / -1; }
 .pocket-stats .option-card:disabled { opacity: .5; }
@@ -178,17 +178,17 @@
 .xp-takeaway { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .55rem; margin: 0; padding: .5rem .65rem; border-inline-start: 3px solid var(--color-win); }
 .xp-takeaway .eyebrow { color: var(--color-accent); font-size: .68rem; }
 .xp-takeaway > strong { color: var(--color-win); font-family: var(--font-mono); font-size: 1.1rem; }
-.xp-takeaway > span { color: var(--color-text); font-family: var(--font-mono); font-size: .77rem; }
+.xp-takeaway > span { color: var(--color-text); font-family: var(--font-mono); font-size: .78rem; }
 .xp-takeaway small { flex-basis: 100%; color: var(--color-muted); font-size: .68rem; }
 
 .details-menu { margin-top: .1rem; border-top: var(--border); }
-.details-menu > summary { display: flex; align-items: center; min-height: 2.75rem; padding: .35rem .1rem; color: var(--color-muted); font-family: var(--font-mono); font-size: .76rem; cursor: pointer; }
+.details-menu > summary { display: flex; align-items: center; min-height: var(--pocket-details-summary-min-height, 2.75rem); padding: .35rem .1rem; color: var(--color-muted); font-family: var(--font-mono); font-size: .76rem; cursor: pointer; }
 .details-menu[open] > summary { color: var(--color-accent); }
 .details-panel { display: grid; gap: .55rem; padding: .45rem 0 .15rem; }
 .details-panel h2 { margin-bottom: .3rem; color: var(--color-accent); font-size: .9rem; }
 .pocket-fighter-details { gap: .4rem; }
 .pocket-fighter-details .fighter-summary { min-height: 3.3rem; padding: .4rem; }
-.pocket-fighter-details .fighter-summary > strong { white-space: normal; overflow-wrap: anywhere; }
+.pocket-fighter-details strong { white-space: normal; overflow-wrap: anywhere; }
 .pocket-fighter-details .fighter-card { background: var(--color-surface); }
 .detail-disclosure { border: var(--border); background: var(--color-surface); }
 .detail-disclosure > summary { min-height: 2.65rem; padding: .45rem .55rem; color: var(--color-text); font-family: var(--font-mono); font-size: .75rem; cursor: pointer; }
@@ -204,13 +204,13 @@
 .preview-options-row > button { flex: 1 1 8rem; justify-content: center; min-height: 2.75rem; padding: .4rem; }
 .sample-only-note { color: var(--color-muted); font-size: .68rem; }
 
+.preview-stage[data-density="compact"] { --pocket-details-summary-min-height: 2.55rem; }
 .preview-stage[data-density="compact"] .pocket-screen { gap: .48rem; padding-block: calc(.42rem + var(--safe-area-top)) calc(.42rem + var(--safe-area-bottom)); }
 .preview-stage[data-density="compact"] .pocket-scoreboard { padding-block: .32rem; }
 .preview-stage[data-density="compact"] .fighter-identity { min-height: 2.75rem; padding-block: .25rem; }
 .preview-stage[data-density="compact"] .decision-section { gap: .25rem; }
 .preview-stage[data-density="compact"] .pocket-stats { gap: .25rem; }
 .preview-stage[data-density="compact"] .option-card { min-height: 2.75rem; padding-block: .25rem; }
-.preview-stage[data-density="compact"] .details-menu > summary { min-height: 2.55rem; }
 
 @container pocket-arena (min-width: 361px) and (min-height: 621px) and (max-width: 759px) {
   .pocket-screen { gap: .85rem; padding-block: calc(.9rem + var(--safe-area-top)) calc(.85rem + var(--safe-area-bottom)); }
@@ -250,7 +250,7 @@
   .opponent-intel { gap: .6rem; padding: .55rem .7rem; }
   .opponent-intel .eyebrow { font-size: .78rem; }
   .opponent-intel strong { font-size: 1rem; }
-  .decision-copy { font-size: .86rem; }
+  .decision-copy { font-size: .85rem; }
   .pocket-stats { gap: .5rem; margin-top: auto; }
   .pocket-stats .option-card { min-height: 4.1rem; gap: .35rem; padding: .5rem .7rem; }
   .pocket-stats .choice-label { font-size: 1rem; }
@@ -381,8 +381,7 @@
 .pocket-capture .preview-stage { width: 100vw; height: 100dvh; min-height: 0; overflow: auto; border: 0; }
 
 @media (prefers-reduced-motion: reduce) {
-  .pocket-screen *,
-  .preview-toolbar * { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+  * { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
 
 @media (forced-colors: active) {
