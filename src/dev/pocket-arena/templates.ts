@@ -87,7 +87,7 @@ function notification(state: PocketPreviewState): string {
 
 function historyList(items: readonly PreviewHistoryItem[]): string {
   if (!items.length) return "<p>No resolved sample rounds yet.</p>";
-  return `<ol class="preview-history">${items.map(item => `<li><span>R${item.roundNumber} · ${esc(labels[item.stat])}</span><strong>${esc(item.opponentName)}</strong><span>${item.playerValue} : ${item.opponentValue}</span><span>${item.outcome === "player" ? "WIN" : item.outcome === "opponent" ? "LOSS" : "DRAW"}</span></li>`).join("")}</ol>`;
+  return `<ol class="preview-history">${items.map(item => `<li><span>R${item.roundNumber} · ${esc(labels[item.stat])}</span><strong>${esc(item.opponentName)}</strong><span>${item.playerValue} : ${item.opponentValue}</span><span class="history-outcome">${item.outcome === "player" ? "WIN" : item.outcome === "opponent" ? "LOSS" : "DRAW"}</span></li>`).join("")}</ol>`;
 }
 
 function fighterDetails(state: PocketPreviewState): string {
@@ -113,7 +113,8 @@ function detailsMenu(state: PocketPreviewState): string {
 
 function battle(state: PocketPreviewState): string {
   const description = `<p class="decision-copy">Higher rating wins the point; a tie is a draw.</p>`;
-  return `<section class="pocket-screen battle-screen" data-screen="battle" aria-labelledby="screen-title">${screenHeader("Choose a stat", state.mode === "classic" ? "CLASSIC BATTLE" : "CHAMPION RUN")}${notification(state)}${scoreboard(state)}${fighterIdentities(state)}<section class="decision-section" aria-label="Round decision">${intel(state)}${description}${waitingStatus(state)}${statChoices(state)}</section>${detailsMenu(state)}</section>`;
+  const noticeClass = state.notice ? " has-notice" : "";
+  return `<section class="pocket-screen battle-screen${noticeClass}" data-screen="battle" aria-labelledby="screen-title">${screenHeader("Choose a stat", state.mode === "classic" ? "CLASSIC BATTLE" : "CHAMPION RUN")}${notification(state)}${scoreboard(state)}${fighterIdentities(state)}<section class="decision-section" aria-label="Round decision">${intel(state)}${description}${waitingStatus(state)}${statChoices(state)}</section>${detailsMenu(state)}</section>`;
 }
 
 function resultPanel(result: MatchResult, complete: boolean): string {

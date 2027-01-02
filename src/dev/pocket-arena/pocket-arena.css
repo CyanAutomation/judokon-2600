@@ -44,7 +44,7 @@
   container: pocket-arena / size;
 }
 
-#pocket-app { width: 100%; height: 100%; min-height: 100%; }
+.pocket-app { width: 100%; height: 100%; min-height: 100%; }
 .pocket-screen {
   display: flex;
   flex-direction: column;
@@ -77,9 +77,9 @@
 .mode-options .choice-card { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: .25rem .3rem; min-height: 4.1rem; padding: .5rem; }
 .mode-options .menu-caret { display: none; }
 .mode-options .choice-label { grid-column: 1; grid-row: 1; align-self: center; overflow-wrap: anywhere; font-size: .78rem; line-height: 1.15; }
-.mode-options .choice-card small { grid-column: 1 / -1; grid-row: 2; font-size: .72rem; }
+.mode-options small { grid-column: 1 / -1; grid-row: 2; font-size: .72rem; }
 .mode-options .shortcut-hint { grid-column: 2; grid-row: 1; }
-.mode-options .shortcut-hint .visually-hidden { position: absolute; }
+.mode-options .visually-hidden { position: absolute; }
 
 .settings-edit { border: var(--border); background: var(--color-surface); }
 .settings-edit > summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; gap: .45rem; min-height: 2.85rem; padding: .45rem .6rem; color: var(--color-text); cursor: pointer; list-style-position: inside; }
@@ -196,7 +196,7 @@
 .preview-history { display: grid; gap: .25rem; padding: 0; list-style: none; }
 .preview-history li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: .4rem; align-items: center; padding: .32rem; border-bottom: 1px solid color-mix(in srgb, var(--color-border) 50%, transparent); font-size: .7rem; }
 .preview-history strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.preview-history li span:last-child { color: var(--color-accent); font-family: var(--font-mono); }
+.preview-history .history-outcome { color: var(--color-accent); font-family: var(--font-mono); }
 .pocket-glossary { grid-template-columns: auto minmax(0, 1fr); gap: .3rem .6rem; margin: 0; font-size: .74rem; }
 .pocket-glossary dt { color: var(--color-text); }
 .pocket-glossary dd { margin: 0; color: var(--color-muted); }
@@ -209,7 +209,7 @@
 .preview-stage[data-density="compact"] .fighter-identity { min-height: 2.75rem; padding-block: .25rem; }
 .preview-stage[data-density="compact"] .decision-section { gap: .25rem; }
 .preview-stage[data-density="compact"] .pocket-stats { gap: .25rem; }
-.preview-stage[data-density="compact"] .pocket-stats .option-card { min-height: 2.75rem; padding-block: .25rem; }
+.preview-stage[data-density="compact"] .option-card { min-height: 2.75rem; padding-block: .25rem; }
 .preview-stage[data-density="compact"] .details-menu > summary { min-height: 2.55rem; }
 
 @container pocket-arena (min-width: 361px) and (min-height: 621px) and (max-width: 759px) {
@@ -222,7 +222,7 @@
   .mode-options legend { font-size: 1rem; }
   .mode-options .choice-card { min-height: 6.5rem; gap: .5rem .4rem; padding: .7rem; }
   .mode-options .choice-label { font-size: .95rem; }
-  .mode-options .choice-card small { font-size: .82rem; line-height: 1.35; }
+  .mode-options small { font-size: .875rem; line-height: 1.35; }
   .settings-edit > summary { min-height: 3.5rem; padding: .65rem .75rem; }
   .settings-edit .eyebrow,
   .settings-current,
@@ -262,12 +262,12 @@
 
   .resolved-screen { gap: .85rem; }
   .resolved-screen .comparison-panel { gap: .7rem; margin-block: auto; padding: 1rem; }
-  .resolved-screen .comparison-panel h2 { font-size: 1.65rem; }
-  .resolved-screen .comparison-stat { font-size: 1rem; }
-  .resolved-screen .comparison-values { gap: .75rem; }
-  .resolved-screen .comparison-values span { font-size: .88rem; }
-  .resolved-screen .comparison-values strong { font-size: clamp(3.3rem, 13cqi, 4.6rem); }
-  .resolved-screen .comparison-callout { font-size: 1rem; }
+  .comparison-panel h2 { font-size: 1.65rem; }
+  .comparison-stat { font-size: 1rem; }
+  .comparison-values { gap: .75rem; }
+  .comparison-values span { font-size: .875rem; }
+  .comparison-values strong { font-size: clamp(3.3rem, 13cqi, 4.6rem); }
+  .comparison-callout { font-size: 1rem; }
   .resolved-screen > .pocket-actions { margin-top: 0; }
 }
 
@@ -275,7 +275,7 @@
   .pocket-screen { padding-inline: calc(.55rem + var(--safe-area-right)) calc(.55rem + var(--safe-area-left)); }
   .mode-options .choice-card { padding: .38rem; }
   .mode-options .choice-label { font-size: .72rem; }
-  .mode-options .choice-card small { font-size: .66rem; }
+  .mode-options small { font-size: .7rem; }
   .settings-edit > summary { grid-template-columns: 1fr auto; gap: .1rem .35rem; }
   .settings-edit .eyebrow { grid-column: 1; }
   .settings-current { grid-column: 1; }
@@ -326,12 +326,12 @@
   .mode-options legend { font-size: 1rem; }
   .mode-options .choice-card { min-height: 7.25rem; align-content: center; gap: .55rem .4rem; padding: .85rem; }
   .mode-options .choice-label { font-size: 1rem; }
-  .mode-options .choice-card small { font-size: .85rem; }
+  .mode-options small { font-size: .875rem; }
   .settings-edit > summary { min-height: 3.5rem; padding: .7rem; }
   .settings-current,
   .settings-edit-word { font-size: .9rem; }
   .xp-preview { gap: .55rem; min-height: 6rem; padding: .8rem; }
-  .xp-preview-heading strong { font-size: 1.08rem; }
+  .xp-preview-heading strong { font-size: 1.1rem; }
   .quick-start-screen > .pocket-actions { width: min(100%, 850px); margin: .15rem auto 0; }
   .pocket-actions .primary-action { min-height: 3.8rem; font-size: 1.15rem; }
 
@@ -342,17 +342,17 @@
   .battle-screen > .decision-section { grid-area: decision; align-self: center; }
   .battle-screen > .details-menu { grid-area: details; }
   .battle-screen > .pocket-notice { grid-area: notice; }
-  .battle-screen:has(> .pocket-notice) { grid-template-areas: "heading heading" "notice notice" "score score" "fighters decision" "details details"; }
+  .battle-screen.has-notice { grid-template-areas: "heading heading" "notice notice" "score score" "fighters decision" "details details"; }
   .pocket-scoreboard { padding: .7rem .9rem; }
   .scoreboard-context { font-size: .8rem; }
   .pocket-score strong { font-size: 1.9rem; }
   .fighter-identity { min-height: 4.1rem; padding: .55rem .7rem; }
   .fighter-side { font-size: .74rem; }
-  .fighter-name { font-size: .98rem; }
+  .fighter-name { font-size: 1rem; }
   .fighter-identity .rarity { font-size: .7rem; }
   .opponent-intel { padding: .45rem .6rem; }
   .opponent-intel .eyebrow { font-size: .72rem; }
-  .opponent-intel strong { font-size: .92rem; }
+  .opponent-intel strong { font-size: .9rem; }
   .pocket-stats { gap: .5rem; }
   .pocket-stats .option-card { min-height: 4rem; padding: .55rem .7rem; }
   .pocket-stats .choice-label { font-size: .95rem; }
@@ -360,9 +360,9 @@
   .details-menu > summary { min-height: 3rem; font-size: .82rem; }
   .resolved-screen { justify-content: center; gap: 1rem; max-width: 760px; }
   .resolved-screen .comparison-panel { gap: .8rem; padding: 1.25rem; }
-  .resolved-screen .comparison-panel h2 { font-size: 1.8rem; }
-  .resolved-screen .comparison-values span { font-size: .9rem; }
-  .resolved-screen .comparison-callout { font-size: .95rem; }
+  .comparison-panel h2 { font-size: 1.8rem; }
+  .comparison-values span { font-size: .9rem; }
+  .comparison-callout { font-size: .95rem; }
 }
 
 @media (max-width: 700px) {
