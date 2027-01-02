@@ -1,7 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { expectTapTarget, tapInView } from "./support/mobile";
+import { expectNoPageOverflow, expectTapTarget, tapInView } from "./support/mobile";
 
 const screenshotDirectory = process.env.POCKET_PREVIEW_SCREENSHOT_DIR;
 
@@ -22,11 +22,15 @@ async function capture(page: Page, info: TestInfo, name: string): Promise<void> 
 }
 
 const viewportSamples = [
+  { name: "quick-start-320x568", state: "quick-start", width: 320, height: 568 },
   { name: "quick-start-375x570", state: "quick-start", width: 375, height: 570 },
   { name: "battle-320x568", state: "battle", width: 320, height: 568 },
+  { name: "battle-375x570", state: "battle", width: 375, height: 570 },
   { name: "battle-390x844", state: "battle", width: 390, height: 844 },
   { name: "battle-844x390", state: "battle", width: 844, height: 390 },
+  { name: "battle-768x1024", state: "battle", width: 768, height: 1024 },
   { name: "quick-start-768x1024", state: "quick-start", width: 768, height: 1024 },
+  { name: "quick-start-1365x900", state: "quick-start", width: 1365, height: 900 },
   { name: "battle-1365x900", state: "battle", width: 1365, height: 900 }
 ] as const;
 
@@ -50,6 +54,50 @@ for (const sample of viewportSamples) {
     await capture(page, info, sample.name);
   });
 }
+
+test("[P1] comfortable portrait places every stat target in the lower thumb zone", async ({ page }) => {
+  await openSample(page, "battle", 390, 844);
+  for (const stat of ["power", "speed", "technique", "kumikata", "newaza"]) {
+    await expectTapTarget(page.locator(`[data-stat="${stat}"]`));
+  }
+  const geometry = await page.locator(".pocket-stats .option-card:last-child").evaluate(element => {
+    const last = element.getBoundingClientRect();
+    const details = document.querySelector(".details-menu > summary")!.getBoundingClientRect();
+    return { lastBottom: last.bottom, detailsTop: details.top, detailsBottom: details.bottom, viewportHeight: innerHeight };
+  });
+  expect(geometry.lastBottom).toBeGreaterThan(geometry.viewportHeight * 0.76);
+  expect(geometry.lastBottom).toBeLessThan(geometry.viewportHeight - 72);
+  expect(geometry.detailsTop).toBeGreaterThan(geometry.lastBottom);
+  expect(geometry.detailsBottom).toBeLessThanOrEqual(geometry.viewportHeight);
+});
+
+test("[P1] short portrait and landscape keep primary actions visible without scrolling", async ({ page }) => {
+  for (const viewport of [{ width: 320, height: 568 }, { width: 375, height: 570 }, { width: 844, height: 390 }]) {
+    await openSample(page, "battle", viewport.width, viewport.height);
+    await expectNoPageOverflow(page);
+    await expectTapTarget(page.locator('[data-stat="power"]'));
+    await tapInView(page.locator('[data-stat="power"]'));
+    const next = page.getByRole("button", { name: "Next round" });
+    await expectTapTarget(next);
+    await tapInView(next);
+    await expect(page.getByRole("heading", { name: "Choose a stat" })).toBeVisible();
+  }
+
+  await openSample(page, "quick-start", 375, 570);
+  await expectTapTarget(page.getByRole("button", { name: "Play now" }));
+});
+
+test("[P1] 200% text can scroll naturally to the resolved primary action", async ({ page }) => {
+  await openSample(page, "win", 390, 844);
+  await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+  const stage = page.locator("#preview-stage");
+  await expectNoPageOverflow(page);
+  await expect.poll(() => stage.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true);
+  await stage.evaluate(element => { element.scrollTop = element.scrollHeight; });
+  const next = page.getByRole("button", { name: "Next round" });
+  await expect(next).toBeVisible();
+  await expectTapTarget(next);
+});
 
 test("[P1] Quick Start starts a synthetic match with one real touch", async ({ page }, info) => {
   const appRequests: string[] = [];
@@ -204,6 +252,7 @@ test("[P1] pending, error, notification, long names, help, sound, quit, and keyb
   await expect(page.locator(".details-menu")).not.toHaveAttribute("open", "");
   await expect(page.locator(".details-menu > summary")).toBeFocused();
   await page.keyboard.press("Enter");
+  await page.locator("#preview-stage").evaluate(element => { element.scrollTop = element.scrollHeight; });
   const sound = page.getByRole("button", { name: "Sound: Off" });
   await tapInView(sound);
   await expect(page.getByRole("button", { name: "Sound: On" })).toHaveAttribute("aria-pressed", "true");

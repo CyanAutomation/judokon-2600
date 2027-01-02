@@ -12,7 +12,7 @@ This is a standalone, interactive design prototype for the portrait-first handhe
 
 ## Screenshots
 
-These PNGs were captured from real Chromium pages at the named CSS viewport sizes. The full Playwright report also attaches the captures under the existing browser-smoke artifact.
+These PNGs were captured from real Chromium pages at the named CSS viewport sizes. The Playwright report also attaches them under the browser-smoke artifact.
 
 ### Quick Start
 
@@ -20,15 +20,23 @@ These PNGs were captured from real Chromium pages at the named CSS viewport size
 
 ![Quick Start at 390 by 844](assets/review/pocket-arena/quick-start-390x844.png)
 
+![Quick Start at compact 320 by 568](assets/review/pocket-arena/quick-start-320x568.png)
+
 ![Quick Start at tablet size 768 by 1024](assets/review/pocket-arena/quick-start-768x1024.png)
+
+![Quick Start on desktop at 1365 by 900](assets/review/pocket-arena/quick-start-1365x900.png)
 
 ### Battle and resolved round
 
 ![Battle at 320 by 568](assets/review/pocket-arena/battle-320x568.png)
 
+![Battle at 375 by 570](assets/review/pocket-arena/battle-375x570.png)
+
 ![Battle at 390 by 844](assets/review/pocket-arena/battle-390x844.png)
 
 ![Battle in landscape at 844 by 390](assets/review/pocket-arena/battle-844x390.png)
+
+![Battle at tablet size 768 by 1024](assets/review/pocket-arena/battle-768x1024.png)
 
 ![Battle at desktop size 1365 by 900](assets/review/pocket-arena/battle-1365x900.png)
 
@@ -62,8 +70,8 @@ Use the existing match lifecycle for next round, match completion, replay, and p
 
 ## Verification notes
 
-The preview browser tests exercise the five stat choices, Quick Start and Next Round taps with hit-point checks before activation, the completed-match replay, and the loading, pending, error, notification, and long-name states. They assert that the preview leaves local/session storage empty and makes no API requests.
+The preview browser tests exercise all five stat choices with real hit-point checks, assert the final stat target is in the lower thumb zone at 390×844, and verify Quick Start and Next Round at compact portrait and short landscape sizes without scrolling. A 200% text test confirms the result action remains reachable by natural scrolling. The suite also covers replay, loading, pending, error, notification, long-name, and developer control states, and asserts empty local/session storage and no API requests.
 
-Local verification uses Node 26. The environment's system Chromium is available; Playwright WebKit download returned HTTP 403 (`Domain forbidden`) from the configured download hosts. **iPhone Safari not verified.** The repository's hosted browser-smoke job installs Chromium and WebKit and uploads Playwright reports and test output for review.
+Local verification uses Node 26 and system Chromium. Playwright WebKit download returned HTTP 403 (`Domain forbidden`) from the configured download hosts. The named `pocket-preview-webkit` project runs the same preview test matrix in the repository's hosted Chromium and WebKit browser-smoke job, which uploads the report and screenshots. **iPhone Safari not verified.**
 
 Fallow's staged changed-code gate reports no dead code, complexity, or duplication findings. It emits a diff-risk warning for the `supportEntry` that makes this standalone development entry visible to analysis while excluding it from production analysis, plus advisory CSS findings for classes rendered from template strings.

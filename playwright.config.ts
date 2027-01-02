@@ -53,6 +53,16 @@ export default defineConfig({
           ? { executablePath: env.PLAYWRIGHT_CHROMIUM_EXECUTABLE }
           : undefined
       }
+    },
+    {
+      name: "pocket-preview-webkit",
+      testMatch: "pocket-arena-preview.spec.ts",
+      use: {
+        ...devices["iPhone 15"],
+        baseURL: "http://127.0.0.1:4174",
+        browserName: "webkit",
+        serviceWorkers: "block"
+      }
     }
   ],
   webServer: [

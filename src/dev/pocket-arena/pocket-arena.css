@@ -38,7 +38,7 @@
   height: 100%;
   min-height: 20rem;
   margin-inline: auto;
-  overflow: hidden;
+  overflow: auto;
   border: 1px solid var(--color-border-strong);
   background: var(--color-canvas);
   container: pocket-arena / size;
@@ -49,7 +49,7 @@
   display: flex;
   flex-direction: column;
   gap: .75rem;
-  width: min(100%, 980px);
+  width: min(100%, 1020px);
   min-height: 100%;
   margin-inline: auto;
   padding: calc(.7rem + var(--safe-area-top)) calc(.8rem + var(--safe-area-right)) calc(.7rem + var(--safe-area-bottom)) calc(.8rem + var(--safe-area-left));
@@ -72,6 +72,7 @@
   padding: 0;
   border: 0;
 }
+.quick-start-content { display: grid; gap: .5rem; min-width: 0; }
 .mode-options legend { grid-column: 1 / -1; margin-bottom: .1rem; color: var(--color-accent); font-family: var(--font-mono); font-size: .9rem; font-weight: 700; }
 .mode-options .choice-card { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: .25rem .3rem; min-height: 4.1rem; padding: .5rem; }
 .mode-options .menu-caret { display: none; }
@@ -211,6 +212,65 @@
 .preview-stage[data-density="compact"] .pocket-stats .option-card { min-height: 2.75rem; padding-block: .25rem; }
 .preview-stage[data-density="compact"] .details-menu > summary { min-height: 2.55rem; }
 
+@container pocket-arena (min-width: 361px) and (min-height: 621px) and (max-width: 759px) {
+  .pocket-screen { gap: .85rem; padding-block: calc(.9rem + var(--safe-area-top)) calc(.85rem + var(--safe-area-bottom)); }
+  .screen-heading .eyebrow { font-size: .8rem; }
+  .screen-heading h1 { font-size: 1.4rem; }
+
+  .quick-start-content { flex: 1 1 auto; align-content: space-evenly; gap: .8rem; padding-block: .25rem; }
+  .mode-options { gap: .65rem; }
+  .mode-options legend { font-size: 1rem; }
+  .mode-options .choice-card { min-height: 6.5rem; gap: .5rem .4rem; padding: .7rem; }
+  .mode-options .choice-label { font-size: .95rem; }
+  .mode-options .choice-card small { font-size: .82rem; line-height: 1.35; }
+  .settings-edit > summary { min-height: 3.5rem; padding: .65rem .75rem; }
+  .settings-edit .eyebrow,
+  .settings-current,
+  .settings-edit-word { font-size: .88rem; }
+  .xp-preview { gap: .5rem; min-height: 5.5rem; padding: .7rem .8rem; }
+  .xp-preview-heading .eyebrow { font-size: .82rem; }
+  .xp-preview-heading strong { font-size: 1.05rem; }
+  .xp-preview > p { font-size: .8rem; }
+  .quick-start-screen > .pocket-actions { margin-top: 0; }
+  .pocket-actions .primary-action { min-height: 3.7rem; font-size: 1.15rem; }
+  .pocket-actions > p { font-size: .8rem; }
+
+  .pocket-scoreboard { gap: .35rem; padding: .65rem .8rem; }
+  .scoreboard-context { font-size: .78rem; }
+  .pocket-score { gap: .6rem; }
+  .pocket-score > div { gap: .55rem; }
+  .pocket-score span { font-size: .88rem; }
+  .pocket-score strong { font-size: 2rem; }
+  .fighter-identities { gap: .55rem; }
+  .fighter-identity { min-height: 4.5rem; gap: .25rem .45rem; padding: .65rem .75rem; }
+  .fighter-side { font-size: .76rem; }
+  .fighter-name { font-size: 1.05rem; line-height: 1.2; }
+  .fighter-identity .rarity { padding: .2rem .35rem; font-size: .72rem; }
+  .battle-screen .decision-section { display: flex; flex: 1 1 auto; flex-direction: column; gap: .55rem; min-height: 0; }
+  .opponent-intel { gap: .6rem; padding: .55rem .7rem; }
+  .opponent-intel .eyebrow { font-size: .78rem; }
+  .opponent-intel strong { font-size: 1rem; }
+  .decision-copy { font-size: .86rem; }
+  .pocket-stats { gap: .5rem; margin-top: auto; }
+  .pocket-stats .option-card { min-height: 4.1rem; gap: .35rem; padding: .5rem .7rem; }
+  .pocket-stats .choice-label { font-size: 1rem; }
+  .pocket-stats .choice-value { font-size: 1.35rem; }
+  .pocket-stats .choice-marker { font-size: .78rem; }
+  .pocket-stats .shortcut-hint { font-size: .76rem; }
+  .battle-screen > .details-menu { margin-top: .2rem; }
+  .details-menu > summary { min-height: 3rem; font-size: .82rem; }
+
+  .resolved-screen { gap: .85rem; }
+  .resolved-screen .comparison-panel { gap: .7rem; margin-block: auto; padding: 1rem; }
+  .resolved-screen .comparison-panel h2 { font-size: 1.65rem; }
+  .resolved-screen .comparison-stat { font-size: 1rem; }
+  .resolved-screen .comparison-values { gap: .75rem; }
+  .resolved-screen .comparison-values span { font-size: .88rem; }
+  .resolved-screen .comparison-values strong { font-size: clamp(3.3rem, 13cqi, 4.6rem); }
+  .resolved-screen .comparison-callout { font-size: 1rem; }
+  .resolved-screen > .pocket-actions { margin-top: 0; }
+}
+
 @container pocket-arena (max-width: 360px) {
   .pocket-screen { padding-inline: calc(.55rem + var(--safe-area-right)) calc(.55rem + var(--safe-area-left)); }
   .mode-options .choice-card { padding: .38rem; }
@@ -253,22 +313,56 @@
 }
 
 @container pocket-arena (min-width: 760px) and (min-height: 640px) {
-  .pocket-screen { gap: 1rem; padding: calc(1.4rem + var(--safe-area-top)) calc(1.6rem + var(--safe-area-right)) calc(1.4rem + var(--safe-area-bottom)) calc(1.6rem + var(--safe-area-left)); }
-  .mode-options .choice-card { min-height: 5rem; padding: .75rem; }
-  .mode-options .choice-label { font-size: .95rem; }
-  .mode-options .choice-card small { font-size: .82rem; }
-  .battle-screen { display: grid; grid-template-columns: minmax(0, 1fr) minmax(17rem, .85fr); align-content: start; gap: .75rem 1.2rem; }
-  .battle-screen > .screen-heading,
-  .battle-screen > .pocket-notice,
-  .battle-screen > .pocket-scoreboard,
-  .battle-screen > .fighter-identities,
-  .battle-screen > .details-menu { grid-column: 1 / -1; }
-  .battle-screen > .fighter-identities { grid-column: 1; grid-row: 3; align-self: start; }
-  .battle-screen > .decision-section { grid-column: 2; grid-row: 3; align-self: start; }
-  .battle-screen > .details-menu { grid-row: 4; }
-  .pocket-stats .option-card { min-height: 3.5rem; }
-  .resolved-screen { justify-content: center; max-width: 760px; }
-  .resolved-screen .comparison-panel { padding: 1rem; }
+  .pocket-screen { gap: 1.1rem; padding: calc(1.25rem + var(--safe-area-top)) calc(1.45rem + var(--safe-area-right)) calc(1.25rem + var(--safe-area-bottom)) calc(1.45rem + var(--safe-area-left)); }
+  .screen-heading .eyebrow { font-size: .82rem; }
+  .screen-heading h1 { font-size: 1.5rem; }
+  .quick-start-screen { justify-content: center; }
+  .quick-start-content { display: grid; flex: 1 1 auto; grid-template-columns: minmax(0, 1.25fr) minmax(14rem, .85fr); grid-template-areas: "modes settings" "modes xp"; align-content: center; align-items: center; gap: 1.1rem 1.5rem; width: min(100%, 850px); margin-inline: auto; }
+  .quick-start-content > .mode-options { grid-area: modes; gap: .8rem; }
+  .quick-start-content > .settings-edit { grid-area: settings; }
+  .quick-start-content > .xp-preview { grid-area: xp; }
+  .quick-start-content > .preview-error,
+  .quick-start-content > .preview-loading { grid-column: 1 / -1; }
+  .mode-options legend { font-size: 1rem; }
+  .mode-options .choice-card { min-height: 7.25rem; align-content: center; gap: .55rem .4rem; padding: .85rem; }
+  .mode-options .choice-label { font-size: 1rem; }
+  .mode-options .choice-card small { font-size: .85rem; }
+  .settings-edit > summary { min-height: 3.5rem; padding: .7rem; }
+  .settings-current,
+  .settings-edit-word { font-size: .9rem; }
+  .xp-preview { gap: .55rem; min-height: 6rem; padding: .8rem; }
+  .xp-preview-heading strong { font-size: 1.08rem; }
+  .quick-start-screen > .pocket-actions { width: min(100%, 850px); margin: .15rem auto 0; }
+  .pocket-actions .primary-action { min-height: 3.8rem; font-size: 1.15rem; }
+
+  .battle-screen { display: grid; grid-template-columns: minmax(0, 1fr) minmax(19rem, 1.08fr); grid-template-areas: "heading heading" "score score" "fighters decision" "details details"; align-content: center; gap: .9rem 1.4rem; }
+  .battle-screen > .screen-heading { grid-area: heading; }
+  .battle-screen > .pocket-scoreboard { grid-area: score; }
+  .battle-screen > .fighter-identities { grid-area: fighters; align-self: center; }
+  .battle-screen > .decision-section { grid-area: decision; align-self: center; }
+  .battle-screen > .details-menu { grid-area: details; }
+  .battle-screen > .pocket-notice { grid-area: notice; }
+  .battle-screen:has(> .pocket-notice) { grid-template-areas: "heading heading" "notice notice" "score score" "fighters decision" "details details"; }
+  .pocket-scoreboard { padding: .7rem .9rem; }
+  .scoreboard-context { font-size: .8rem; }
+  .pocket-score strong { font-size: 1.9rem; }
+  .fighter-identity { min-height: 4.1rem; padding: .55rem .7rem; }
+  .fighter-side { font-size: .74rem; }
+  .fighter-name { font-size: .98rem; }
+  .fighter-identity .rarity { font-size: .7rem; }
+  .opponent-intel { padding: .45rem .6rem; }
+  .opponent-intel .eyebrow { font-size: .72rem; }
+  .opponent-intel strong { font-size: .92rem; }
+  .pocket-stats { gap: .5rem; }
+  .pocket-stats .option-card { min-height: 4rem; padding: .55rem .7rem; }
+  .pocket-stats .choice-label { font-size: .95rem; }
+  .pocket-stats .choice-value { font-size: 1.3rem; }
+  .details-menu > summary { min-height: 3rem; font-size: .82rem; }
+  .resolved-screen { justify-content: center; gap: 1rem; max-width: 760px; }
+  .resolved-screen .comparison-panel { gap: .8rem; padding: 1.25rem; }
+  .resolved-screen .comparison-panel h2 { font-size: 1.8rem; }
+  .resolved-screen .comparison-values span { font-size: .9rem; }
+  .resolved-screen .comparison-callout { font-size: .95rem; }
 }
 
 @media (max-width: 700px) {
@@ -284,7 +378,7 @@
 .pocket-capture .preview-shell { display: block; width: 100vw; height: 100dvh; min-height: 0; padding: 0; }
 .pocket-capture .preview-toolbar { display: none; }
 .pocket-capture .preview-host { width: 100vw; height: 100dvh; min-height: 0; overflow: hidden; }
-.pocket-capture .preview-stage { width: 100vw; height: 100dvh; min-height: 0; border: 0; }
+.pocket-capture .preview-stage { width: 100vw; height: 100dvh; min-height: 0; overflow: auto; border: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   .pocket-screen *,
